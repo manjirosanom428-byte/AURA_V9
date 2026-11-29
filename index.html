@@ -2,7 +2,6 @@
 <html lang="en">
 
 <head>
-<script src="https://js.puter.com/v2/"></script>
 <script src="./aura-native.js"></script>
 <meta charset="UTF-8">
 
@@ -975,8 +974,7 @@ footer {
 .tool-panel .tool-status{font-size:12px;color:#70ff9b;min-height:18px}
 
 </style>
-    <script src="https://js.puter.com/v2/"></script>
-<link rel="manifest" href="/aura.webmanifest">
+    <link rel="manifest" href="/aura.webmanifest">
 <meta name="theme-color" content="#0b0b12">
 <meta name="apple-mobile-web-app-capable" content="yes">
 </head>
@@ -1241,8 +1239,6 @@ footer {
 </footer>
 
 </div>
-<script src="https://js.puter.com/v2/"></script>
-
 <script src="./auth-client.js"></script>
 <script src="./pdf.min.js"></script>
 <script>
@@ -1485,196 +1481,41 @@ function startHollowPurple(){
 function stopHollowPurple(){const el=document.getElementById("hollowPurpleOverlay"); if(el) el.classList.remove("active","merging");}
 
 async function sendChat() {
-    const input =
-        document.getElementById("prompt");
-
-    const message =
-        input.value.trim();
-
+    const input = document.getElementById("prompt");
+    const message = input.value.trim();
     if (!message) return;
-
-    /* MUSIC COMMAND */
-
-    if (
-        message.toLowerCase().startsWith("play ")
-    ) {
-        const query =
-            message
-                .replace(/^play\s+/i, "")
-                .trim();
-
+    if (message.toLowerCase().startsWith("play ")) {
+        const query = message.replace(/^play\\s+/i, "").trim();
         if (query) {
-            document
-                .getElementById("musicPanel")
-                .classList.add("active");
-
-            document
-                .getElementById("musicInfo")
-                .textContent =
-                `🎵 Searching for "${query}"...`;
-
-            const url =
-                "https://www.youtube.com/results?search_query=" +
-                encodeURIComponent(query);
-
-            window.open(url, "_blank");
-
+            document.getElementById("musicPanel").classList.add("active");
+            document.getElementById("musicInfo").textContent = `🎵 Searching for "${query}"...`;
+            window.open("https://www.youtube.com/results?search_query=" + encodeURIComponent(query), "_blank");
             input.value = "";
-
             return;
         }
     }
-
     addMessage(message, "user");
-
     input.value = "";
-
     showThinking();
     startHollowPurple();
-
     try {
-
-        /* =========================
-           FIRST TRY YOUR SERVER
-        ========================= */
-
-        const response = await fetch(
-            "/api/chat",
-            {
-                method: "POST",
-
-                headers: {
-                    "Content-Type":
-                        "application/json"
-                },
-
-                body: JSON.stringify({
-                    userId: USER_ID,
-                    message: message
-                })
-            }
-        );
-
-        const data = await response.json();
-
-        hideThinking();
-
-        if (data.success) {
-
-            addMessage(
-                data.reply,
-                "aura",
-                new Date().toISOString()
-            );
-
-            if (voiceEnabled) {
-                speak(data.reply);
-            }
-
-            return;
+        const response = await fetch("/api/chat", {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({ message })
+        });
+        const data = await response.json().catch(() => ({}));
+        if (!response.ok || !data.success || !data.reply) {
+            throw new Error(data.error || "AURA server could not answer. Please try again.");
         }
-
-        /* =========================
-           PUTER FALLBACK
-        ========================= */
-
-        await puterChat(message);
-
+        addMessage(String(data.reply), "aura", new Date().toISOString());
+        if (voiceEnabled) speak(data.reply);
     } catch (error) {
-
-        console.error(
-            "Server connection error:",
-            error
-        );
-
-        hideThinking();
-
-        try {
-
-            await puterChat(message);
-
-        } catch (puterError) {
-
-            console.error(
-                "Puter error:",
-                puterError
-            );
-
-            addMessage(
-                "❌ Cannot connect to AURA.",
-                "aura"
-            );
-        }
+        console.error("AURA chat request failed:", error);
+        addMessage("AURA connection issue: " + (error.message || "Please check the server and try again."), "aura");
     } finally {
-        // Keep Hollow Purple visible while either server AI or Puter fallback responds.
         hideThinking();
         stopHollowPurple();
-    }
-}
-
-/* =========================
-   PUTER AI
-========================= */
-
-async function puterChat(message) {
-
-    showThinking();
-
-    try {
-
-        const response =
-            await puter.ai.chat(
-                message,
-                {
-                    model: "gpt-4o-mini"
-                }
-            );
-
-        hideThinking();
-
-        let reply = "";
-
-        if (
-            response &&
-            response.message &&
-            response.message.content
-        ) {
-            reply =
-                response.message.content;
-        } else if (
-            response &&
-            response.content
-        ) {
-            reply =
-                response.content;
-        } else {
-            reply =
-                String(response);
-        }
-
-        addMessage(
-            reply,
-            "aura",
-            new Date().toISOString()
-        );
-
-        if (voiceEnabled) {
-            speak(reply);
-        }
-
-    } catch (error) {
-
-        hideThinking();
-
-        console.error(
-            "Puter AI error:",
-            error
-        );
-
-        addMessage(
-            "❌ AURA AI is unavailable right now.",
-            "aura"
-        );
     }
 }
 
@@ -1911,25 +1752,16 @@ function getVoiceLocale() {
 }
 
 async function getVoiceReply(message) {
-    try {
-        const response = await fetch("/api/chat", {
-            method: "POST",
-            headers: { "Content-Type": "application/json" },
-            body: JSON.stringify({ userId: USER_ID, message })
-        });
-        const data = await response.json();
-        if (!response.ok || !data.success || !data.reply) {
-            throw new Error(data.error || "AURA backend could not reply.");
-        }
-        return String(data.reply);
-    } catch (backendError) {
-        console.warn("Voice backend unavailable; trying Puter:", backendError);
-        if (!window.puter || !puter.ai) throw backendError;
-        const result = await puter.ai.chat(message, { model: "gpt-4o-mini" });
-        const reply = result?.message?.content || result?.content || String(result || "");
-        if (!reply.trim()) throw new Error("Puter returned an empty reply.");
-        return reply;
+    const response = await fetch("/api/chat", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ message })
+    });
+    const data = await response.json().catch(() => ({}));
+    if (!response.ok || !data.success || !data.reply) {
+        throw new Error(data.error || "AURA backend could not reply.");
     }
+    return String(data.reply);
 }
 
 async function startNativeVoiceRecognition() {
@@ -2162,34 +1994,26 @@ document.getElementById("pdfFile").addEventListener("change", async function(eve
   }
 });
 async function askAURAWithContext(promptText) {
-  const message=String(promptText||"").trim();
-  if(!message) return;
-  addMessage(message,"user");
+  const message = String(promptText || "").trim();
+  if (!message) return;
+  addMessage(message, "user");
   showThinking();
   startHollowPurple();
   try {
-    let reply = "";
-    try {
-      const response=await fetch("/api/chat",{
-        method:"POST",
-        headers:{"Content-Type":"application/json"},
-        body:JSON.stringify({userId:USER_ID,message})
-      });
-      const data=await response.json();
-      if(!response.ok || !data.success || !data.reply) throw new Error(data.error||"Backend unavailable");
-      reply = data.reply;
-    } catch (backendError) {
-      console.warn("AURA backend unavailable for document context; trying Puter:", backendError);
-      if (!window.puter || !puter.ai) throw backendError;
-      const result = await puter.ai.chat(message, {model:"gpt-4o-mini"});
-      reply = result?.message?.content || result?.content || String(result || "");
+    const response = await fetch("/api/chat", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ message })
+    });
+    const data = await response.json().catch(() => ({}));
+    if (!response.ok || !data.success || !data.reply) {
+      throw new Error(data.error || "AURA backend could not process this request.");
     }
-    if(!reply.trim()) throw new Error("AURA returned an empty response.");
-    addMessage(reply,"aura",new Date().toISOString());
-    if(voiceEnabled) speak(reply);
-  } catch(error) {
-    console.error("Context question failed:",error);
-    addMessage("AURA could not process this document: "+error.message,"aura");
+    addMessage(String(data.reply), "aura", new Date().toISOString());
+    if (voiceEnabled) speak(data.reply);
+  } catch (error) {
+    console.error("AURA document context request failed:", error);
+    addMessage("AURA could not process this document: " + (error.message || "Please try again."), "aura");
   } finally {
     hideThinking();
     stopHollowPurple();
