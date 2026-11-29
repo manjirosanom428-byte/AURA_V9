@@ -13,7 +13,7 @@ const PORT = process.env.PORT || 3000;
 const DATA_DIR = process.env.AURA_DATA_DIR || __dirname;
 fs.mkdirSync(DATA_DIR, { recursive: true });
 const DATA_FILE = path.join(DATA_DIR, "aura-data.json");
-const sessions = new Map();
+
 const requestBuckets = new Map();
 const SESSION_TTL_MS = 30 * 24 * 60 * 60 * 1000;
 
@@ -22,7 +22,8 @@ app.use(express.json({ limit: "10mb" }));
 
 let database = {
     users: {},
-    conversations: {}
+    conversations: {},
+    sessions: {}
 };
 
 /* ==========================================
@@ -41,6 +42,7 @@ function loadDatabase() {
 
         database.users ||= {};
         database.conversations ||= {};
+        database.sessions ||= {};
     } catch (error) {
         console.error("Database load error:", error);
 
@@ -121,9 +123,10 @@ function rateLimit(bucket, limit, windowMs) {
 function requireSession(req, res, next) {
     const authorization = String(req.headers.authorization || "");
     const token = authorization.startsWith("Bearer ") ? authorization.slice(7) : "";
-    const session = token ? sessions.get(token) : null;
+    const tokenHash = token ? crypto.createHash("sha256").update(token).digest("hex") : "";
+    const session = tokenHash ? database.sessions[tokenHash] : null;
     if (!session || session.expiresAt <= Date.now()) {
-        if (token) sessions.delete(token);
+        if (tokenHash) { delete database.sessions[tokenHash]; saveDatabase(); }
         return res.status(401).json({ success: false, error: "Session expired. Please login again." });
     }
     req.authUserId = session.userId;
@@ -239,7 +242,12 @@ app.post("/api/login", rateLimit("login", 10, 15 * 60 * 1000), async (req, res) 
         }
 
         const token = crypto.randomBytes(32).toString("hex");
-        sessions.set(token, { userId: user.username, expiresAt: Date.now() + SESSION_TTL_MS });
+        const tokenHash = crypto.createHash("sha256").update(token).digest("hex");
+        database.sessions[tokenHash] = { userId: user.username, expiresAt: Date.now() + SESSION_TTL_MS };
+        if (!saveDatabase()) {
+            delete database.sessions[tokenHash];
+            return res.status(500).json({ success: false, error: "Could not save your login session. Please try again." });
+        }
         res.json({ success: true, username: user.username, token });
 
     } catch (error) {
@@ -254,7 +262,9 @@ app.post("/api/login", rateLimit("login", 10, 15 * 60 * 1000), async (req, res) 
 
 app.post("/api/logout", requireSession, (req, res) => {
     const token = String(req.headers.authorization || "").slice(7);
-    sessions.delete(token);
+    const tokenHash = crypto.createHash("sha256").update(token).digest("hex");
+    delete database.sessions[tokenHash];
+    saveDatabase();
     res.json({ success: true });
 });
 
@@ -519,7 +529,7 @@ ANSWER QUALITY:
         res.status(500).json({
             success: false,
             error:
-                "AURA AI is unavailable. Make sure Ollama is running."
+                process.env.OPENAI_API_KEY ? "AURA cloud AI provider is unavailable. Check the provider settings and try again." : "AURA AI is not configured on the server. Add an OPENAI_API_KEY in the hosting environment, or run a supported Ollama server."
         });
     }
 });
