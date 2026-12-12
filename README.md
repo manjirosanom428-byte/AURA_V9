@@ -7,7 +7,8 @@ AURA V9 is an Android-app-first personal AI assistant. The repository contains t
 - Chat history and new-chat controls.
 - AI provider configuration through server environment variables.
 - Language-matching instructions for Tamil, Tanglish, English, Hindi, Telugu, Malayalam, Kannada and other languages supported by the chosen model.
-- Browser speech input/output and a two-way **Better Call** voice-conversation prototype.
+- Browser/native speech input/output and a two-way **Better Call** in-app AI voice conversation (not a phone-network call).
+- Image-generation API endpoint with server-side quotas: Free 3/day; ₹79 plan 10/month; ₹199 plan 20/month; ₹500 plan 50/month. Actual generation requires `HF_TOKEN`.
 - PDF text extraction in the browser (PDF.js); the user explicitly chooses when to send extracted text to AURA.
 - Video transcript helper: user supplies captions/transcript for AURA to analyse.
 - PWA manifest, icon and basic static-shell service worker.
@@ -18,10 +19,12 @@ AURA V9 is an Android-app-first personal AI assistant. The repository contains t
 2. Run `npm install`.
 3. Copy `.env.example` values into your local environment (do not commit real secrets).
 4. Configure `OPENAI_API_KEY`, `OPENAI_MODEL`, and optionally `OPENAI_BASE_URL`.
+5. Configure `HF_TOKEN` for image generation and optionally `HF_IMAGE_MODEL`.
+6. For Ollama on a separate host, set `OLLAMA_URL` to its reachable HTTPS endpoint.
 5. Run `npm start`.
 6. Open `http://localhost:3000`.
 
-If no cloud API key is configured, the server attempts local Ollama at `127.0.0.1:11434`; this fallback is not automatically available on cloud hosts.
+If no cloud API key is configured, chat uses Ollama only when `OLLAMA_URL` points to a reachable Ollama server. A cloud host cannot reach Ollama running on your phone or personal laptop via `127.0.0.1`.
 
 ## Deploy
 - Build command: `npm install`
@@ -30,12 +33,14 @@ If no cloud API key is configured, the server attempts local Ollama at `127.0.0.
 - Open `/api/test` to check that the server responds.
 
 ## Important limitations before public launch
-- This is a prototype, not a production-secure service. API routes currently identify users using a client-supplied user ID; secure server sessions, authorization, rate limiting, CSRF protection, input validation and security review are required before handling private data or opening public registration.
+- This is still a prototype and needs a production security review, persistent managed database, stronger abuse controls, and testing before public launch.
 - User and conversation data currently lives in `aura-data.json`. Use a managed database and persistent storage before relying on long-term history.
-- Better Call uses browser Speech Recognition and Speech Synthesis. Browser support, microphone permission and HTTPS are required; language detection is approximate. It is an AI voice conversation, not a telephone call.
+- Better Call uses native/browser speech recognition and speech synthesis for an in-app AI voice conversation. It is not a normal telephone call.
 - PDF.js extracts selectable text from PDFs. Scanned/image-only PDFs need OCR and are not supported by this reader yet. Up to 80 pages and 18,000 characters are sent when the user chooses Ask AURA.
 - Video analysis currently uses transcript/captions pasted by the user. AURA does not automatically retrieve YouTube captions or analyse arbitrary video streams.
-- PWA installation is supported where the browser offers it. A signed native Android APK, native wake-word service, floating overlay, Quick Settings tile, native contacts/call integration and background microphone service are not included yet.
+- Background 'Hey Aura' wake-word service is not implemented. It requires an explicit opt-in native Android foreground microphone service and wake-word engine/key. Always-on listening must show a persistent notification and be stoppable by the user.
+- Paid image plan prices/limits are defined, but payment checkout and subscription activation are not configured. Paid entitlements must not be enabled until a compliant payment provider and verified webhook are configured by the account owner/guardian.
+- Real telephone-network calling is not implemented. It requires a telephony provider, verified caller identity, user consent, and provider credentials; the current Better Call is app-only voice chat.
 - Features have not been certified through a production security audit or full Android device test.
 
 ## Privacy
