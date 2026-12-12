@@ -582,13 +582,13 @@ app.listen(
         console.log("=================================");
         console.log("        AURA V9 ONLINE");
         console.log("=================================");
-        console.log("AI Engine: Ollama");
-        console.log("Model: qwen2.5:1.5b");
-        console.log("Chat: ENABLED");
-        console.log("Image Generation: REMOVED");
-        console.log("Video Generation: REMOVED");
-        console.log("Music: ENABLED");
-        console.log("Kural Voice: ENABLED");
+        console.log("AI Engine:", process.env.OPENAI_API_KEY ? "Cloud API" : process.env.OLLAMA_URL ? "Ollama" : "Not configured");
+        console.log("Chat:", process.env.OPENAI_API_KEY || process.env.OLLAMA_URL ? "ENABLED" : "Needs AI provider configuration");
+        console.log("Image Generation:", process.env.HF_TOKEN ? "ENABLED" : "Needs HF_TOKEN configuration");
+        console.log("Video Understanding: Transcript-based helper");
+        console.log("Voice: Device/browser speech support");
+        console.log("Wake Word: Not implemented");
+        console.log("Telephone Calling: Not implemented");
         console.log(`Server running on port ${PORT}`);
         console.log("=================================");
     }
