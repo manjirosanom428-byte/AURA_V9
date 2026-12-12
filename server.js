@@ -332,9 +332,16 @@ app.post("/api/new-chat", (req, res) => {
         });
     }
 
+    const previousHistory = database.conversations[userId] || [];
     database.conversations[userId] = [];
 
-    saveDatabase();
+    if (!saveDatabase()) {
+        database.conversations[userId] = previousHistory;
+        return res.status(500).json({
+            success: false,
+            error: "Could not save the new chat. Your previous history is unchanged."
+        });
+    }
 
     res.json({
         success: true,
@@ -356,9 +363,16 @@ app.delete("/api/history", (req, res) => {
         });
     }
 
+    const previousHistory = database.conversations[userId] || [];
     database.conversations[userId] = [];
 
-    saveDatabase();
+    if (!saveDatabase()) {
+        database.conversations[userId] = previousHistory;
+        return res.status(500).json({
+            success: false,
+            error: "Could not clear history. Your previous history is unchanged."
+        });
+    }
 
     res.json({
         success: true,
