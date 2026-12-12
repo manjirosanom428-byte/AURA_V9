@@ -1255,6 +1255,7 @@ footer {
 </div>
 <script src="./auth-client.js"></script>
 <script src="./pdf.min.js"></script>
+<script>if (window.pdfjsLib) pdfjsLib.GlobalWorkerOptions.workerSrc = "./pdf.worker.min.js";</script>
 <script>
 const USER_ID = localStorage.getItem("auraUser");
 
@@ -2030,7 +2031,7 @@ document.getElementById("pdfFile").addEventListener("change", async function(eve
     status.textContent="Reading PDF on this device...";
     // Disable the external worker: mobile WebViews may block worker CDN requests.
     const bytes=await file.arrayBuffer();
-    const pdf=await pdfjsLib.getDocument({data:bytes, disableWorker:true, isEvalSupported:false}).promise;
+    const pdf=await pdfjsLib.getDocument({data:bytes, isEvalSupported:false}).promise;
     let pages=[];
     for(let pageNo=1;pageNo<=Math.min(pdf.numPages,80);pageNo++) {
       const page=await pdf.getPage(pageNo);
