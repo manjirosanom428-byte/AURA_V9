@@ -920,20 +920,26 @@ footer {
     margin: 4px 0;
 }
 
-/* AURA V9 response energy overlay */
-.hollow-purple-overlay{position:fixed;inset:0;z-index:9999;display:none;align-items:center;justify-content:center;background:rgba(5,2,12,.30);overflow:hidden;pointer-events:none}
-.hollow-purple-overlay.active{display:flex;animation:hpFadeIn .25s ease-out}
-.hp-core{position:relative;width:min(78vw,340px);height:min(78vw,340px);filter:drop-shadow(0 0 24px #a855f7)}
-.hp-orb{position:absolute;top:35%;width:38%;height:38%;border-radius:50%;mix-blend-mode:screen;animation:hpFloat 1.2s ease-in-out infinite alternate}
-.hp-red{left:8%;background:radial-gradient(circle at 35% 35%,#fff 0%,#ff7b7b 10%,#ff1744 34%,#9b001e 70%,transparent 72%);box-shadow:0 0 28px #ff1744}
-.hp-blue{right:8%;background:radial-gradient(circle at 35% 35%,#fff 0%,#9eeaff 10%,#168cff 34%,#1426b8 70%,transparent 72%);box-shadow:0 0 28px #168cff;animation-delay:.12s}
-.hp-purple{position:absolute;left:35%;top:30%;width:30%;height:40%;border-radius:50%;background:radial-gradient(circle,#fff 0%,#e9b5ff 12%,#b000ff 42%,#5b00d6 65%,transparent 74%);opacity:0;transform:scale(.2)}
-.hollow-purple-overlay.merging .hp-red{transform:translateX(62%);transition:transform .55s cubic-bezier(.2,.8,.2,1)}
-.hollow-purple-overlay.merging .hp-blue{transform:translateX(-62%);transition:transform .55s cubic-bezier(.2,.8,.2,1)}
-.hollow-purple-overlay.merging .hp-purple{opacity:1;transform:scale(1.7);transition:all .35s ease-out .25s;animation:hpPulse .7s ease-in-out infinite alternate}
-.hp-label{position:absolute;top:calc(50% + min(35vw,150px));font:700 12px Arial,sans-serif;letter-spacing:4px;color:#f3dcff;text-shadow:0 0 12px #a000ff}
-@keyframes hpFloat{to{transform:translateY(-12px) scale(1.06)}}@keyframes hpPulse{to{filter:brightness(1.7);transform:scale(1.9)}}@keyframes hpFadeIn{from{opacity:0}to{opacity:1}}
-@media(prefers-reduced-motion:reduce){.hp-orb,.hp-purple{animation:none!important;transition:none!important}}
+/* AURA V9 dragon response animation — no panel or card */
+.hollow-purple-overlay{position:fixed;inset:0;z-index:9999;display:none;overflow:hidden;pointer-events:none;background:transparent}
+.hollow-purple-overlay.active{display:block;animation:hpFadeIn .25s ease-out}
+.hp-label{position:absolute;left:50%;top:46%;transform:translate(-50%,-50%);font:800 13px Arial,sans-serif;letter-spacing:5px;color:#e9f8ff;text-shadow:0 0 10px #168cff,0 0 26px #168cff;white-space:nowrap}
+.hp-dragon{position:absolute;width:clamp(118px,34vw,190px);height:auto;left:50%;bottom:-190px;transform:translateX(-50%);filter:drop-shadow(0 0 10px #36a9ff) drop-shadow(0 0 24px #087bff);animation:dragonRiseOrbit 4.2s cubic-bezier(.45,0,.2,1) forwards,dragonWaver 1.2s ease-in-out infinite alternate}
+.hp-dragon svg{width:100%;height:auto;overflow:visible}
+.hp-dragon .dragon-line{fill:none;stroke:#65caff;stroke-width:5;stroke-linecap:round;stroke-linejoin:round}
+.hp-dragon .dragon-fill{fill:#168cff;stroke:#b8edff;stroke-width:2;stroke-linejoin:round}
+.hp-dragon .dragon-eye{fill:#fff}
+.hollow-purple-overlay.finishing .hp-dragon{filter:drop-shadow(0 0 14px #ffb13b) drop-shadow(0 0 34px #ff5a12);animation:dragonFlame 1s ease-in forwards}
+.hollow-purple-overlay.finishing .dragon-fill{fill:#ff8a18;stroke:#ffe0a0}
+.hollow-purple-overlay.finishing .dragon-line{stroke:#ffb13b}
+.hp-flame{position:absolute;left:50%;top:50%;width:22px;height:22px;border-radius:50%;opacity:0;background:radial-gradient(circle,#fff9c7 0 12%,#ffb12b 30%,#ff5a12 58%,transparent 74%);filter:blur(1px);transform:translate(-50%,-50%);pointer-events:none}
+.hollow-purple-overlay.finishing .hp-flame{opacity:1;animation:flameBlast .8s cubic-bezier(.12,.7,.25,1) forwards}
+@keyframes dragonRiseOrbit{0%{bottom:-190px;transform:translateX(-50%) rotate(-24deg) scale(.55);opacity:0}18%{bottom:27%;transform:translateX(-50%) rotate(18deg) scale(1);opacity:1}38%{bottom:48%;transform:translate(-20%,-10%) rotate(150deg) scale(1.03)}58%{bottom:43%;transform:translate(-75%,-8%) rotate(265deg) scale(.96)}78%{bottom:53%;transform:translate(-15%,-15%) rotate(390deg) scale(1.04)}100%{bottom:47%;transform:translate(-50%,-10%) rotate(520deg) scale(1)}}
+@keyframes dragonWaver{to{margin-left:9px}}
+@keyframes dragonFlame{0%{transform:translate(-50%,-10%) rotate(520deg) scale(1);opacity:1}35%{transform:translate(-50%,-10%) rotate(545deg) scale(1.08)}100%{transform:translate(-50%,-10%) rotate(570deg) scale(.2);opacity:0}}
+@keyframes flameBlast{0%{transform:translate(-50%,-50%) scale(.2);opacity:0}20%{opacity:1}65%{transform:translate(calc(-50% + var(--blast-x, 0px)),calc(-50% + var(--blast-y, 0px))) scale(7);opacity:.9}100%{transform:translate(calc(-50% + var(--blast-x, 0px)),calc(-50% + var(--blast-y, 0px))) scale(11);opacity:0}}
+@keyframes hpFadeIn{from{opacity:0}to{opacity:1}}
+@media(prefers-reduced-motion:reduce){.hp-dragon,.hp-flame{animation-duration:.01ms!important;animation-iteration-count:1!important}}
 
 
 /* AURA study tools */
@@ -959,8 +965,19 @@ footer {
 <body>
 
 <div id="hollowPurpleOverlay" class="hollow-purple-overlay" aria-hidden="true">
-  <div class="hp-core"><div class="hp-orb hp-red"></div><div class="hp-orb hp-blue"></div><div class="hp-purple"></div></div>
   <div class="hp-label">AURA IS THINKING</div>
+  <div class="hp-dragon" aria-hidden="true">
+    <svg viewBox="0 0 220 150" role="presentation">
+      <path class="dragon-line" d="M18 116 C48 105 37 77 67 74 C91 72 89 104 115 100 C145 96 130 63 155 54 C172 48 183 56 190 68"/>
+      <path class="dragon-fill" d="M155 54 C158 37 174 26 191 29 L207 18 L204 39 L218 48 L199 58 L190 68 C177 66 165 63 155 54Z"/>
+      <path class="dragon-fill" d="M155 54 C139 30 123 22 102 19 C117 40 119 55 111 72 C133 67 147 64 155 54Z"/>
+      <path class="dragon-fill" d="M164 59 C178 79 177 96 165 113 C190 101 201 82 190 68Z"/>
+      <path class="dragon-line" d="M181 31 L177 13 L191 28 M196 34 L207 23"/>
+      <path class="dragon-line" d="M20 116 C8 125 12 137 27 139 C40 141 48 131 55 124"/>
+      <circle class="dragon-eye" cx="197" cy="43" r="3"/>
+    </svg>
+  </div>
+  <div class="hp-flame"></div>
 </div>
 
 
@@ -1296,27 +1313,7 @@ function addMessage(text, type, time = null) {
 ========================= */
 
 function showThinking() {
-    const messages = document.getElementById("messages");
-
-    const div = document.createElement("div");
-
-    div.className = "message aura";
-    div.id = "auraThinking";
-
-    div.innerHTML = `
-        <span style="
-            display:inline-flex;
-            gap:5px;
-            align-items:center;
-        ">
-            <span class="thinking-dot">●</span>
-            <span class="thinking-dot">●</span>
-            <span class="thinking-dot">●</span>
-        </span>
-    `;
-
-    messages.appendChild(div);
-    messages.scrollTop = messages.scrollHeight;
+    // The full-screen AURA overlay supplies the only thinking label; no chat bubble or dots.
 }
 
 function hideThinking() {
@@ -1464,10 +1461,26 @@ async function clearHistory() {
 
 function startHollowPurple(){
  const el=document.getElementById("hollowPurpleOverlay"); if(!el) return;
- el.classList.remove("merging","active"); void el.offsetWidth; el.classList.add("active");
- window.setTimeout(()=>el.classList.add("merging"),180);
+ el.classList.remove("finishing","active"); void el.offsetWidth; el.classList.add("active");
 }
-function stopHollowPurple(){const el=document.getElementById("hollowPurpleOverlay"); if(el) el.classList.remove("active","merging");}
+function finishHollowPurple(){
+ const el=document.getElementById("hollowPurpleOverlay");
+ if(!el) return Promise.resolve();
+ el.classList.add("finishing");
+ const flame=el.querySelector(".hp-flame");
+ const profile=document.getElementById("profileName");
+ if(flame && profile){
+   const target=profile.getBoundingClientRect();
+   const source=el.querySelector(".hp-dragon").getBoundingClientRect();
+   flame.style.setProperty("--blast-x",Math.round(target.left+target.width/2-(source.left+source.width/2))+"px");
+   flame.style.setProperty("--blast-y",Math.round(target.top+target.height/2-(source.top+source.height/2))+"px");
+ }
+ return new Promise(resolve=>window.setTimeout(()=>{stopHollowPurple();resolve();},900));
+}
+function stopHollowPurple(){
+ const el=document.getElementById("hollowPurpleOverlay");
+ if(el) el.classList.remove("active","finishing");
+}
 
 async function sendChat() {
     const input = document.getElementById("prompt");
@@ -1497,9 +1510,11 @@ async function sendChat() {
         if (!response.ok || !data.success || !data.reply) {
             throw new Error(data.error || "AURA server could not answer. Please try again.");
         }
+        await finishHollowPurple();
         addMessage(String(data.reply), "aura", new Date().toISOString());
         if (voiceEnabled) speak(data.reply);
     } catch (error) {
+        await finishHollowPurple();
         console.error("AURA chat request failed:", error);
         addMessage("AURA connection issue: " + (error.message || "Please check the server and try again."), "aura");
     } finally {
@@ -2029,9 +2044,11 @@ async function askAURAWithContext(promptText) {
     if (!response.ok || !data.success || !data.reply) {
       throw new Error(data.error || "AURA backend could not process this request.");
     }
+    await finishHollowPurple();
     addMessage(String(data.reply), "aura", new Date().toISOString());
     if (voiceEnabled) speak(data.reply);
   } catch (error) {
+    await finishHollowPurple();
     console.error("AURA document context request failed:", error);
     addMessage("AURA could not process this document: " + (error.message || "Please try again."), "aura");
   } finally {
