@@ -920,28 +920,35 @@ footer {
     margin: 4px 0;
 }
 
-/* AURA V9 dragon response animation — no panel or card */
+/* AURA V9 dragon response animation — smooth entrance, continuous orbit, clean finish */
 .hollow-purple-overlay{position:fixed;inset:0;z-index:9999;display:none;overflow:hidden;pointer-events:none;background:transparent}
-.hollow-purple-overlay.active{display:block;animation:hpFadeIn .25s ease-out}
+.hollow-purple-overlay.active{display:block;animation:hpFadeIn .2s ease-out}
 .hp-label{position:absolute;left:50%;top:46%;transform:translate(-50%,-50%);font:800 13px Arial,sans-serif;letter-spacing:5px;color:#e9f8ff;text-shadow:0 0 10px #168cff,0 0 26px #168cff;white-space:nowrap}
-.hp-dragon{position:absolute;width:clamp(118px,34vw,190px);height:auto;left:50%;bottom:-190px;transform:translateX(-50%);filter:drop-shadow(0 0 10px #36a9ff) drop-shadow(0 0 24px #087bff);animation:dragonRiseOrbit 4.2s cubic-bezier(.45,0,.2,1) forwards,dragonWaver 1.2s ease-in-out infinite alternate}
+.hp-dragon{position:absolute;width:clamp(118px,34vw,190px);height:auto;left:50%;top:50%;bottom:auto;transform:translate(-50%,-50%);filter:drop-shadow(0 0 10px #36a9ff) drop-shadow(0 0 24px #087bff);opacity:0}
 .hp-dragon svg{width:100%;height:auto;overflow:visible}
 .hp-dragon .dragon-line{fill:none;stroke:#65caff;stroke-width:5;stroke-linecap:round;stroke-linejoin:round}
 .hp-dragon .dragon-fill{fill:#168cff;stroke:#b8edff;stroke-width:2;stroke-linejoin:round}
 .hp-dragon .dragon-eye{fill:#fff}
-.hollow-purple-overlay.finishing .hp-dragon{filter:drop-shadow(0 0 14px #ffb13b) drop-shadow(0 0 34px #ff5a12);animation:dragonFlame 1s ease-in forwards}
+.hp-dragon.entering{animation:dragonEnter .72s cubic-bezier(.18,.78,.22,1) both}
+.hp-dragon.orbiting{opacity:1;animation:dragonOrbit 3.6s linear infinite}
+.hollow-purple-overlay.finishing .hp-dragon{opacity:1;filter:drop-shadow(0 0 14px #ffb13b) drop-shadow(0 0 34px #ff5a12);animation:dragonFlame .9s cubic-bezier(.2,.7,.2,1) forwards}
 .hollow-purple-overlay.finishing .dragon-fill{fill:#ff8a18;stroke:#ffe0a0}
 .hollow-purple-overlay.finishing .dragon-line{stroke:#ffb13b}
 .hp-flame{position:absolute;left:50%;top:50%;width:22px;height:22px;border-radius:50%;opacity:0;background:radial-gradient(circle,#fff9c7 0 12%,#ffb12b 30%,#ff5a12 58%,transparent 74%);filter:blur(1px);transform:translate(-50%,-50%);pointer-events:none}
 .hollow-purple-overlay.finishing .hp-flame{opacity:1;animation:flameBlast .8s cubic-bezier(.12,.7,.25,1) forwards}
-@keyframes dragonRiseOrbit{0%{bottom:-190px;transform:translateX(-50%) rotate(-24deg) scale(.55);opacity:0}18%{bottom:27%;transform:translateX(-50%) rotate(18deg) scale(1);opacity:1}38%{bottom:48%;transform:translate(-20%,-10%) rotate(150deg) scale(1.03)}58%{bottom:43%;transform:translate(-75%,-8%) rotate(265deg) scale(.96)}78%{bottom:53%;transform:translate(-15%,-15%) rotate(390deg) scale(1.04)}100%{bottom:47%;transform:translate(-50%,-10%) rotate(520deg) scale(1)}}
-@keyframes dragonWaver{to{margin-left:9px}}
-@keyframes dragonFlame{0%{transform:translate(-50%,-10%) rotate(520deg) scale(1);opacity:1}35%{transform:translate(-50%,-10%) rotate(545deg) scale(1.08)}100%{transform:translate(-50%,-10%) rotate(570deg) scale(.2);opacity:0}}
+@keyframes dragonEnter{0%{transform:translate(-50%,42vh) rotate(-35deg) scale(.52);opacity:0}70%{opacity:1}100%{transform:translate(-50%,-50%) rotate(0) scale(1);opacity:1}}
+@keyframes dragonOrbit{
+0%{transform:translate(-50%,-50%) translate3d(0,-15vh,0) rotate(0deg)}
+25%{transform:translate(-50%,-50%) translate3d(34vw,-3vh,0) rotate(90deg)}
+50%{transform:translate(-50%,-50%) translate3d(0,12vh,0) rotate(180deg)}
+75%{transform:translate(-50%,-50%) translate3d(-34vw,-3vh,0) rotate(270deg)}
+100%{transform:translate(-50%,-50%) translate3d(0,-15vh,0) rotate(360deg)}
+}
+@keyframes dragonFlame{0%{transform:translate(-50%,-50%) rotate(0deg) scale(1);opacity:1}35%{transform:translate(-50%,-50%) rotate(45deg) scale(1.12)}100%{transform:translate(-50%,-50%) rotate(90deg) scale(.18);opacity:0}}
 @keyframes flameBlast{0%{transform:translate(-50%,-50%) scale(.2);opacity:0}20%{opacity:1}65%{transform:translate(calc(-50% + var(--blast-x, 0px)),calc(-50% + var(--blast-y, 0px))) scale(7);opacity:.9}100%{transform:translate(calc(-50% + var(--blast-x, 0px)),calc(-50% + var(--blast-y, 0px))) scale(11);opacity:0}}
 @keyframes hpFadeIn{from{opacity:0}to{opacity:1}}
-@media(prefers-reduced-motion:reduce){.hp-dragon,.hp-flame{animation-duration:.01ms!important;animation-iteration-count:1!important}}
-
-
+@media(prefers-reduced-motion:reduce){.hp-dragon.entering,.hp-dragon.orbiting,.hp-flame{animation-duration:.01ms!important;animation-iteration-count:1!important}}
+ 
 /* AURA study tools */
 .tool-panel{width:min(900px,94%);margin:0 auto 14px;padding:16px;border:1px solid rgba(112,255,155,.28);border-radius:16px;background:rgba(8,18,18,.88);display:none}
 .tool-panel.active{display:block}
@@ -1461,17 +1468,28 @@ async function clearHistory() {
 
 function startHollowPurple(){
  const el=document.getElementById("hollowPurpleOverlay"); if(!el) return;
- el.classList.remove("finishing","active"); void el.offsetWidth; el.classList.add("active");
+ const dragon=el.querySelector(".hp-dragon");
+ el.classList.remove("finishing","active"); dragon.classList.remove("entering","orbiting");
+ void el.offsetWidth; el.classList.add("active"); dragon.classList.add("entering");
+ dragon.addEventListener("animationend",function onEntry(event){
+   if(event.animationName!=="dragonEnter") return;
+   dragon.removeEventListener("animationend",onEntry);
+   if(el.classList.contains("active")&&!el.classList.contains("finishing")){
+     dragon.classList.remove("entering"); dragon.classList.add("orbiting");
+   }
+ });
 }
 function finishHollowPurple(){
  const el=document.getElementById("hollowPurpleOverlay");
  if(!el) return Promise.resolve();
+ const dragon=el.querySelector(".hp-dragon");
+ dragon.classList.remove("entering","orbiting");
  el.classList.add("finishing");
  const flame=el.querySelector(".hp-flame");
  const profile=document.getElementById("profileName");
- if(flame && profile){
+ if(flame && profile && dragon){
    const target=profile.getBoundingClientRect();
-   const source=el.querySelector(".hp-dragon").getBoundingClientRect();
+   const source=dragon.getBoundingClientRect();
    flame.style.setProperty("--blast-x",Math.round(target.left+target.width/2-(source.left+source.width/2))+"px");
    flame.style.setProperty("--blast-y",Math.round(target.top+target.height/2-(source.top+source.height/2))+"px");
  }
