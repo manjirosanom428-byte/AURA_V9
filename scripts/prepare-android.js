@@ -12,7 +12,7 @@ if (!backendUrl || !/^https:\/\//i.test(backendUrl)) {
 fs.rmSync(webDir, { recursive: true, force: true });
 fs.mkdirSync(webDir, { recursive: true });
 
-for (const file of ["index.html", "login.html", "intro.html", "aura-icon.svg", "auth-client.js"]) {
+for (const file of ["index.html", "login.html", "intro.html", "aura-icon.svg", "aura.webmanifest", "service-worker.js", "auth-client.js"]) {
   fs.copyFileSync(path.join(root, file), path.join(webDir, file));
 }
 
