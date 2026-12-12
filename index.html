@@ -1485,7 +1485,7 @@ async function sendChat() {
     const message = input.value.trim();
     if (!message) return;
     if (message.toLowerCase().startsWith("play ")) {
-        const query = message.replace(/^play\\s+/i, "").trim();
+        const query = message.replace(/^play\s+/i, "").trim();
         if (query) {
             document.getElementById("musicPanel").classList.add("active");
             document.getElementById("musicInfo").textContent = `🎵 Searching for "${query}"...`;
