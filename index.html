@@ -1137,8 +1137,19 @@ footer {
   <button type="button" onclick="clearPdf()">Clear PDF</button>
 </section>
 
+<!-- IMAGE GENERATOR -->
+<section class="tool-panel" id="imagePanel">
+  <h2>AURA Image Generator</h2>
+  <p>Generate images from a text prompt. Free plan includes 3 images per day. Paid plans require payment activation.</p>
+  <div id="imageUsage" class="tool-status" role="status">Checking image allowance...</div>
+  <textarea id="imagePrompt" maxlength="500" placeholder="Describe the image you want AURA to create..."></textarea>
+  <button type="button" id="generateImageButton" onclick="generateAuraImage()">Generate Image</button>
+  <div id="imageStatus" class="tool-status" role="status" aria-live="polite"></div>
+  <img id="generatedImage" alt="AURA generated image" style="display:none;width:100%;max-width:640px;margin-top:12px;border-radius:12px">
+  <div style="font-size:12px;color:#cbbbd9;margin-top:12px">Free: 3/day · ₹79: 10/month · ₹199: 20/month · ₹500: 50/month</div>
+</section>
+
 <!-- VIDEO TRANSCRIPT HELPER -->
-<section class="tool-panel" id="videoPanel">
   <h2>AURA Video Understanding</h2>
   <p>Paste a YouTube link and its captions/transcript. AURA can then summarise, explain, translate, or answer questions about the supplied transcript. This does not secretly access private videos or fetch captions automatically.</p>
   <input id="videoUrl" type="url" placeholder="Optional YouTube video link">
@@ -1215,6 +1226,7 @@ footer {
 
             <button onclick="toggleToolPanel('pdfPanel')">📄 PDF Reader</button>
             <button onclick="toggleToolPanel('videoPanel')">▶ Video / Transcript</button>
+            <button onclick="toggleToolPanel('imagePanel');loadImageUsage()">🎨 Image Generator</button>
             <button onclick="musicMode()">
                 🎵 Music
             </button>
@@ -1936,10 +1948,41 @@ function endVoiceCall() {
 }
 
 
+/* IMAGE GENERATOR */
+async function loadImageUsage() {
+  const status = document.getElementById("imageUsage");
+  if (!status) return;
+  try {
+    const response = await fetch("/api/images/usage");
+    const data = await response.json();
+    if (!response.ok || !data.success) throw new Error(data.error || "Could not load image allowance.");
+    status.textContent = data.imageProviderReady
+      ? data.label + " plan: " + data.remaining + " of " + data.limit + " images remaining this " + data.period + "."
+      : data.label + " plan: " + data.remaining + " of " + data.limit + " remaining. Image provider is not configured on the server.";
+  } catch (error) { status.textContent = error.message; }
+}
+async function generateAuraImage() {
+  const prompt = document.getElementById("imagePrompt").value.trim();
+  const button = document.getElementById("generateImageButton");
+  const status = document.getElementById("imageStatus");
+  const image = document.getElementById("generatedImage");
+  if (prompt.length < 3) { status.textContent = "Please enter a clearer image prompt."; return; }
+  button.disabled = true; status.textContent = "AURA is creating your image..."; image.style.display = "none";
+  try {
+    const response = await fetch("/api/images/generate", { method:"POST", headers:{"Content-Type":"application/json"}, body:JSON.stringify({prompt}) });
+    const data = await response.json();
+    if (!response.ok || !data.success) throw new Error(data.error || "Image generation failed.");
+    image.src = data.image; image.style.display = "block";
+    status.textContent = "Image created. " + data.usage.remaining + " images remaining this " + data.usage.period + ".";
+    loadImageUsage();
+  } catch (error) { status.textContent = error.message; loadImageUsage(); }
+  finally { button.disabled = false; }
+}
+
 /* PDF and user-provided video transcript tools */
 let auraPdfText = "";
 function toggleToolPanel(id) {
-  ["pdfPanel","videoPanel"].forEach(panelId => {
+  ["pdfPanel","videoPanel","imagePanel"].forEach(panelId => {
     const panel=document.getElementById(panelId);
     if(panel) panel.classList.toggle("active",panelId===id && !panel.classList.contains("active"));
   });
