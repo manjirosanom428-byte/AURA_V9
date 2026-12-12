@@ -35,6 +35,9 @@ fs.writeFileSync(path.join(webDir, "aura-config.js"), config, "utf8");
 const pdfJsSource = path.join(root, "node_modules", "pdfjs-dist", "build", "pdf.min.js");
 if (!fs.existsSync(pdfJsSource)) throw new Error("PDF.js dependency is missing; install pdfjs-dist before preparing Android assets.");
 fs.copyFileSync(pdfJsSource, path.join(webDir, "pdf.min.js"));
+const pdfWorkerSource = path.join(root, "node_modules", "pdfjs-dist", "build", "pdf.worker.min.js");
+if (!fs.existsSync(pdfWorkerSource)) throw new Error("PDF.js worker is missing; install pdfjs-dist before preparing Android assets.");
+fs.copyFileSync(pdfWorkerSource, path.join(webDir, "pdf.worker.min.js"));
 
 for (const file of ["index.html", "login.html", "intro.html"]) {
   const target = path.join(webDir, file);
