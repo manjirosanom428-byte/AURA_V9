@@ -930,7 +930,7 @@ footer {
 .hp-dragon .dragon-fill{fill:#168cff;stroke:#b8edff;stroke-width:2;stroke-linejoin:round}
 .hp-dragon .dragon-eye{fill:#fff}
 .hp-dragon.entering{animation:dragonEnter .72s cubic-bezier(.18,.78,.22,1) both}
-.hp-dragon.orbiting{opacity:1;animation:dragonOrbit 3.6s linear infinite}
+.hp-dragon.orbiting{opacity:1;will-change:transform;backface-visibility:hidden;animation:dragonOrbit 2.8s linear infinite}
 .hollow-purple-overlay.finishing .hp-dragon{opacity:1;filter:drop-shadow(0 0 14px #ffb13b) drop-shadow(0 0 34px #ff5a12);animation:dragonFlame .9s cubic-bezier(.2,.7,.2,1) forwards}
 .hollow-purple-overlay.finishing .dragon-fill{fill:#ff8a18;stroke:#ffe0a0}
 .hollow-purple-overlay.finishing .dragon-line{stroke:#ffb13b}
