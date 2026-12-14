@@ -88,6 +88,37 @@ async function request(route, options = {}) {
     assert.equal(planData.paymentStatus, "not_configured");
     assert.equal(planData.plans.find(plan => plan.id === "free").limit, 3);
 
+    const featureStatus = await request("/api/features/status", { headers: authHeaders });
+    assert.equal(featureStatus.status, 200);
+    const features = await featureStatus.json();
+    assert.equal(features.success, true);
+    assert.equal(features.wakeWord, false);
+    assert.equal(features.telephoneCalling, false);
+    assert.equal(features.inAppVoiceConversation, true);
+
+    const creatorReply = await request("/api/chat", {
+      method: "POST",
+      headers: authHeaders,
+      body: JSON.stringify({ message: "Who created you?" })
+    });
+    assert.equal(creatorReply.status, 200);
+    assert.equal((await creatorReply.json()).reply, "S. Yogee created me.");
+
+    const history = await request("/api/history", { headers: authHeaders });
+    assert.equal(history.status, 200);
+    assert.equal((await history.json()).success, true);
+
+    const newChat = await request("/api/new-chat", {
+      method: "POST",
+      headers: authHeaders,
+      body: JSON.stringify({})
+    });
+    assert.equal(newChat.status, 200);
+    assert.equal((await newChat.json()).success, true);
+
+    const emptyHistory = await request("/api/history", { headers: authHeaders });
+    assert.deepEqual((await emptyHistory.json()).history, []);
+
     const usage = await request("/api/images/usage", { headers: authHeaders });
     assert.equal(usage.status, 200);
     const usageData = await usage.json();
