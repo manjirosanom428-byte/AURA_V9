@@ -1260,7 +1260,11 @@ footer {
 const USER_ID = localStorage.getItem("auraUser");
 
 if (!USER_ID || !localStorage.getItem("auraToken")) {
-    window.location.href = "/login.html";
+    window.location.replace("./intro.html");
+} else if (sessionStorage.getItem("auraGatePassed") === "1") {
+    sessionStorage.removeItem("auraGatePassed");
+} else {
+    window.location.replace("./intro.html");
 }
 
 /* =========================
