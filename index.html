@@ -963,6 +963,33 @@ footer {
 @media (prefers-reduced-motion: reduce) {
     body::after, .aura-particle { animation: none !important; }
 }
+
+/* AURA V9 release palette: continuous emerald + ice-blue aurora */
+:root{color-scheme:dark}
+body{background:#071015}
+body::before{background-image:radial-gradient(ellipse at 16% 48%,rgba(0,255,130,.20),transparent 40%),radial-gradient(ellipse at 78% 26%,rgba(70,190,255,.24),transparent 43%),radial-gradient(ellipse at 52% 82%,rgba(0,95,210,.20),transparent 48%),linear-gradient(160deg,#041b19 0%,#071a32 48%,#03121b 100%)}
+header{background:rgba(4,18,28,.76);border-bottom-color:rgba(80,220,200,.28)}
+.logo,.intro-logo,.music-title{color:#a8fbd0;text-shadow:0 0 10px rgba(0,255,150,.42),0 0 25px rgba(50,170,255,.32)}
+.profile,.intro-status{color:#a8d9e8}
+.icon-btn,.buttons button,.music-controls button{border-color:rgba(90,220,190,.42);background:rgba(8,50,48,.76)}
+.icon-btn:hover,.buttons button:hover{background:rgba(12,95,85,.78);box-shadow:0 0 18px rgba(70,210,190,.28)}
+.buttons .send{background:linear-gradient(135deg,#20c982,#087f9e);color:#04120f}
+.buttons .kural{background:#70ff9b;color:#07100a}
+.messages{background:rgba(5,19,25,.52);border-color:rgba(90,205,220,.25);box-shadow:0 0 35px rgba(10,100,125,.16)}
+.message.user{background:linear-gradient(135deg,#087f9e,#075c67);border-color:rgba(120,230,240,.32);box-shadow:0 0 20px rgba(0,160,180,.2)}
+.message.aura{background:rgba(5,38,39,.8);border-color:rgba(80,220,190,.3)}
+.composer{background:rgba(5,19,25,.78);border-color:rgba(80,210,205,.3)}
+textarea{background:rgba(8,28,35,.92)}
+.music-panel{background:rgba(5,22,30,.96);border-color:rgba(80,210,205,.4)}
+.welcome h1{color:#d8f7ff;text-shadow:0 0 20px rgba(40,170,220,.4)}
+.hp-label{color:#e9fbff;text-shadow:0 0 10px #168cff,0 0 26px #168cff}
+.hp-dragon.orbiting{animation-duration:2.1s}
+.hollow-purple-overlay.finishing .hp-dragon{animation-duration:.72s}
+.hollow-purple-overlay.finishing .hp-flame{animation-duration:.68s}
+.intro-line{background:linear-gradient(90deg,#70ff9b,#69d9ff);box-shadow:0 0 15px rgba(80,240,200,.6)}
+.intro-status{letter-spacing:3px}
+@media(prefers-reduced-motion:reduce){.hp-dragon.orbiting{animation-duration:.01ms!important}}
+
 </style>
     <link rel="manifest" href="/aura.webmanifest">
 <meta name="theme-color" content="#0b0b12">
