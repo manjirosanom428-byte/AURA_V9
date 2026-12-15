@@ -2,7 +2,7 @@ name: Build AURA V9 Android APK
 
 on:
   push:
-    branches: [main]
+    branches: [main, aura-v9-release-hardening]
   workflow_dispatch:
     inputs:
       api_url:
