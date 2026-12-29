@@ -1745,6 +1745,16 @@ document
 let callMode = false;
 let callBusy = false;
 let callRecognition = null;
+let callRetryTimer = null;
+let callPermissionGranted = false;
+
+function scheduleVoiceRecognition(delay = 650) {
+    if (!callMode || callRetryTimer) return;
+    callRetryTimer = setTimeout(() => {
+        callRetryTimer = null;
+        if (callMode && !callBusy) startVoiceRecognition();
+    }, delay);
+}
 
 function setVoiceCallUI(active, message) {
     const button = document.getElementById("voiceCallButton");
@@ -1780,11 +1790,14 @@ async function startNativeVoiceRecognition() {
     const NativeSpeech = window.AuraNativeSpeechRecognition;
     callBusy = true;
     try {
-        const permission = await NativeSpeech.requestPermissions();
-        if (permission.speechRecognition !== "granted") {
-            setVoiceCallUI(true, "Allow speech recognition permission to continue.");
-            callBusy = false;
-            return;
+        if (!callPermissionGranted) {
+            const permission = await NativeSpeech.requestPermissions();
+            if (permission.speechRecognition !== "granted") {
+                setVoiceCallUI(true, "Allow speech recognition permission to continue.");
+                callBusy = false;
+                return;
+            }
+            callPermissionGranted = true;
         }
         setVoiceCallUI(true, "Listening...");
         const language = getVoiceLocale();
@@ -1799,7 +1812,7 @@ async function startNativeVoiceRecognition() {
             : "";
         if (!spokenText || !callMode) {
             callBusy = false;
-            if (callMode) setTimeout(startVoiceRecognition, 400);
+            if (callMode) scheduleVoiceRecognition(900);
             return;
         }
         addMessage(spokenText, "user");
@@ -1810,7 +1823,7 @@ async function startNativeVoiceRecognition() {
         if (!callMode) return;
         if (!("speechSynthesis" in window)) {
             setVoiceCallUI(true, "Reply shown in chat. Listening...");
-            setTimeout(startVoiceRecognition, 400);
+            scheduleVoiceRecognition(650);
             return;
         }
         const utterance = new SpeechSynthesisUtterance(reply);
@@ -1825,13 +1838,14 @@ async function startNativeVoiceRecognition() {
         callBusy = false;
         if (callMode) {
             setVoiceCallUI(true, "Voice call issue: " + error.message);
-            setTimeout(startVoiceRecognition, 900);
+            scheduleVoiceRecognition(1400);
         }
     }
 }
 
 function startVoiceRecognition() {
     if (!callMode || callBusy) return;
+    if (callRetryTimer) { clearTimeout(callRetryTimer); callRetryTimer = null; }
     if (window.Capacitor && window.AuraNativeSpeechRecognition) {
         startNativeVoiceRecognition();
         return;
@@ -1936,6 +1950,8 @@ async function toggleVoiceCall() {
 
 function endVoiceCall() {
     callMode = false;
+    callPermissionGranted = false;
+    if (callRetryTimer) { clearTimeout(callRetryTimer); callRetryTimer = null; }
     if (window.AuraNativeSpeechRecognition) window.AuraNativeSpeechRecognition.stop().catch(() => {});
     callBusy = false;
     if (callRecognition) {
