@@ -436,6 +436,22 @@ app.post("/api/chat", async (req, res) => {
         const userName =
             database.users[userId].username;
 
+        const isGreeting = /^(hi|hii+|hello|hey|hai|vanakkam|வணக்கம்|ஹாய்|ஹலோ|காலை வணக்கம்|good morning|good afternoon|good evening)[!.?\s]*$/i.test(message);
+        if (isGreeting) {
+            const greetingReply = /[\u0B80-\u0BFF]/.test(message)
+                ? "வணக்கம்! நான் AURA V9. உங்களுக்கு என்ன உதவி வேண்டும்?"
+                : "Hi! I'm AURA V9. How can I help you today?";
+            const now = new Date().toISOString();
+            history.push({ role: "user", content: message, time: now });
+            history.push({ role: "assistant", content: greetingReply, time: new Date().toISOString() });
+            database.conversations[userId] = history.slice(-100);
+            if (!saveDatabase()) {
+                database.conversations[userId] = history.slice(0, -2);
+                return res.status(500).json({ success: false, error: "Could not save this message. Please try again." });
+            }
+            return res.json({ success: true, reply: greetingReply });
+        }
+
         history.push({
             role: "user",
             content: message,
