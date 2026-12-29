@@ -560,14 +560,9 @@ ANSWER QUALITY:
     }
 });
 
-/* IMAGE GENERATION AND SERVER-SIDE QUOTAS */
-const IMAGE_PLANS = { free:{label:'Free',priceINR:0,limit:3,period:'day'}, starter:{label:'Starter',priceINR:79,limit:10,period:'month'}, plus:{label:'Plus',priceINR:199,limit:20,period:'month'}, pro:{label:'Pro',priceINR:500,limit:50,period:'month'} };
-function getImagePlan(user){const s=user.subscription||{};return s.status==='active'&&IMAGE_PLANS[s.plan]&&s.plan!=='free'?s.plan:'free';}
-function getImageUsage(user){const planKey=getImagePlan(user),plan=IMAGE_PLANS[planKey],now=new Date(),localParts=new Intl.DateTimeFormat('en-CA',{timeZone:'Asia/Kolkata',year:'numeric',month:'2-digit',day:'2-digit'}).formatToParts(now),localDate=Object.fromEntries(localParts.map(p=>[p.type,p.value])),periodKey=plan.period==='day'?localDate.year+'-'+localDate.month+'-'+localDate.day:localDate.year+'-'+localDate.month;if(!user.imageUsage||user.imageUsage.periodKey!==periodKey||user.imageUsage.plan!==planKey){user.imageUsage={periodKey,plan:planKey,count:0};saveDatabase();}return{planKey,plan,used:user.imageUsage.count,remaining:Math.max(0,plan.limit-user.imageUsage.count),periodKey};}
-app.get('/api/plans',(req,res)=>res.json({success:true,plans:Object.entries(IMAGE_PLANS).map(([id,p])=>({id,...p})),paymentStatus:'not_configured'}));
-app.get('/api/images/usage',(req,res)=>{const user=database.users[req.authUserId];if(!user)return res.status(404).json({success:false,error:'User not found.'});const u=getImageUsage(user);res.json({success:true,plan:u.planKey,label:u.plan.label,limit:u.plan.limit,period:u.plan.period,used:u.used,remaining:u.remaining,periodKey:u.periodKey,imageProviderReady:Boolean(process.env.HF_TOKEN)});});
-app.post('/api/images/generate',rateLimit('image',5,60000),async(req,res)=>{const user=database.users[req.authUserId];if(!user)return res.status(404).json({success:false,error:'User not found.'});const prompt=String(req.body.prompt||'').trim();if(prompt.length<3||prompt.length>500)return res.status(400).json({success:false,error:'Image prompt must be between 3 and 500 characters.'});if(!process.env.HF_TOKEN)return res.status(503).json({success:false,error:'Image generation is not configured. Add HF_TOKEN in hosting environment settings.'});const u=getImageUsage(user);if(u.remaining<=0)return res.status(429).json({success:false,error:u.plan.period==='day'?'Today’s 3 free images are used. Try again tomorrow.':'Your monthly image allowance is used. It resets next month.',usage:{plan:u.planKey,used:u.used,limit:u.plan.limit,period:u.plan.period}});user.imageUsage.count++;if(!saveDatabase()){user.imageUsage.count--;return res.status(500).json({success:false,error:'Could not reserve image quota.'});}try{const{InferenceClient}=require('@huggingface/inference');const client=new InferenceClient(process.env.HF_TOKEN);const blob=await client.textToImage({model:process.env.HF_IMAGE_MODEL||'black-forest-labs/FLUX.1-schnell',inputs:prompt});const buf=Buffer.from(await blob.arrayBuffer());res.json({success:true,image:'data:'+(blob.type||'image/png')+';base64,'+buf.toString('base64'),usage:{plan:u.planKey,used:user.imageUsage.count,limit:u.plan.limit,remaining:Math.max(0,u.plan.limit-user.imageUsage.count),period:u.plan.period}});}catch(error){user.imageUsage.count=Math.max(0,user.imageUsage.count-1);saveDatabase();console.error('Image generation error:',error.message||error);res.status(502).json({success:false,error:'Image provider failed. Check HF_TOKEN, model access and availability.'});}});
-app.get('/api/features/status',(req,res)=>res.json({success:true,cloudAI:Boolean(process.env.OPENAI_API_KEY),ollamaFallback:Boolean(process.env.OLLAMA_URL),imageGeneration:Boolean(process.env.HF_TOKEN),wakeWord:false,telephoneCalling:false,inAppVoiceConversation:true}));
+/* FEATURE STATUS */
+app.get('/api/features/status',(req,res)=>res.json({success:true,cloudAI:Boolean(process.env.OPENAI_API_KEY),ollamaFallback:Boolean(process.env.OLLAMA_URL),imageGeneration:false,wakeWord:false,telephoneCalling:false,inAppVoiceConversation:true}));
+
 /* ==========================================
    API 404
 ========================================== */
@@ -593,9 +588,7 @@ app.listen(
         console.log("=================================");
         console.log("AI Engine:", process.env.OPENAI_API_KEY ? "Cloud API" : process.env.OLLAMA_URL ? "Ollama" : "Not configured");
         console.log("Chat:", process.env.OPENAI_API_KEY || process.env.OLLAMA_URL ? "ENABLED" : "Needs AI provider configuration");
-        console.log("Image Generation:", process.env.HF_TOKEN ? "ENABLED" : "Needs HF_TOKEN configuration");
-        console.log("Video Understanding: Transcript-based helper");
-        console.log("Voice: Device/browser speech support");
+                        console.log("Voice: Device/browser speech support");
         console.log("Wake Word: Not implemented");
         console.log("Telephone Calling: Not implemented");
         console.log(`Server running on port ${PORT}`);
