@@ -222,13 +222,6 @@ app.post("/api/login", rateLimit("login", 10, 15 * 60 * 1000), async (req, res) 
 
         const user = database.users[username];
 
-        if (Object.keys(database.users).length === 0) {
-            return res.status(503).json({
-                success: false,
-                error: "AURA V9 owner account is not initialized. Configure the private owner account settings on the hosting server."
-            });
-        }
-
         if (!user) {
             return res.status(401).json({
                 success: false,
