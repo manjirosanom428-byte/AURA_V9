@@ -1,58 +1,39 @@
 # AURA V9
 
-AURA V9 is an Android-app-first personal AI assistant. The repository contains the app's local UI assets and a Node.js/Express API backend. The backend is not intended to host a separate public website.
+AURA V9 is an Android-app-first personal AI assistant with a Node.js/Express API backend.
 
-## Current features
-- Login-only access by default (bcrypt password hashing); registration stays closed unless `AURA_ALLOW_REGISTRATION=true` is explicitly set in private host settings.
-- Chat history and new-chat controls.
-- AI provider configuration through server environment variables.
-- Language-matching instructions for Tamil, Tanglish, English, Hindi, Telugu, Malayalam, Kannada and other languages supported by the chosen model.
-- Browser/native speech input/output and a two-way **Better Call** in-app AI voice conversation (not a phone-network call).
-- Image-generation API endpoint with server-side quotas: Free 3/day; ₹79 plan 10/month; ₹199 plan 20/month; ₹500 plan 50/month. Actual generation requires `HF_TOKEN`.
-- PDF text extraction in the browser (PDF.js); the user explicitly chooses when to send extracted text to AURA.
-- PWA manifest, icon and basic static-shell service worker.
-- AURA visual effects and music search shortcuts.
+## Current implementation
+- Login-only access by default with bcrypt password hashing; public registration is closed unless explicitly enabled by a private server setting.
+- AI chat with OpenAI-compatible Chat Completions API support through private server environment variables, plus optional Ollama fallback.
+- Language-matching instructions for Tamil, Tanglish, English, Hindi, Telugu, Malayalam, Kannada and other model-supported languages.
+- Chat history, new-chat and clear-history controls.
+- Better Call in-app voice conversation using native Android speech recognition when available, with browser speech fallback. It is not a telephone-network call.
+- PDF.js text extraction in the app; extracted text is sent only when the user chooses Ask AURA.
+- Dragon/Aurora visual effects and music search shortcuts.
+- Image generation has been intentionally removed from the product.
 
-## Run locally
-1. Install Node.js.
-2. Run `npm install`.
-3. Copy `.env.example` values into your local environment (do not commit real secrets).
-4. Configure `OPENAI_API_KEY`, `OPENAI_MODEL`, and optionally `OPENAI_BASE_URL`.
-5. Configure `HF_TOKEN` for image generation and optionally `HF_IMAGE_MODEL`.
-6. For Ollama on a separate host, set `OLLAMA_URL` to its reachable HTTPS endpoint.
-5. Run `npm start`.
-6. Open `http://localhost:3000`.
+## Configure the AI backend
+1. Install Node.js and run `npm install`.
+2. Set `OPENAI_API_KEY` in the hosting provider's private environment-variable settings. Never place the key in Android app files, GitHub commits, or chat messages.
+3. Optionally set `OPENAI_MODEL` (default: `gpt-4o-mini`) and `OPENAI_BASE_URL` (default: `https://api.openai.com/v1`).
+4. Optionally configure `OLLAMA_URL` and `OLLAMA_MODEL` for a reachable Ollama server.
+5. Run `npm start`; check `/api/test` and authenticated `/api/features/status`.
 
-If no cloud API key is configured, chat uses Ollama only when `OLLAMA_URL` points to a reachable Ollama server. A cloud host cannot reach Ollama running on your phone or personal laptop via `127.0.0.1`.
+A hosted backend cannot reach Ollama running on a user's phone or laptop through localhost. OpenAI API billing is separate from a ChatGPT subscription.
 
-## Deploy
-- Build command: `npm install`
-- Start command: `npm start`
-- Set provider credentials only in the host's private environment-variable settings.
-- Open `/api/test` to check that the server responds.
+## Android APK
+The GitHub Actions workflow **Build AURA V9 Android APK** builds a debug/testing APK. It packages the local app UI and routes API calls to the HTTPS backend URL supplied to the workflow. Download the `AURA-V9-Android-debug` artifact and extract `app-debug.apk`.
 
-## Important limitations before public launch
-- This is still a prototype and needs a production security review, persistent managed database, stronger abuse controls, and testing before public launch.
-- User and conversation data currently lives in `aura-data.json`. Use a managed database and persistent storage before relying on long-term history.
-- Better Call uses native/browser speech recognition and speech synthesis for an in-app AI voice conversation. It is not a normal telephone call.
-- PDF.js extracts selectable text from PDFs. Scanned/image-only PDFs need OCR and are not supported by this reader yet. Up to 80 pages and 18,000 characters are sent when the user chooses Ask AURA.
-- Background 'Hey Aura' wake-word service is not implemented. It requires an explicit opt-in native Android foreground microphone service and wake-word engine/key. Always-on listening must show a persistent notification and be stoppable by the user.
-- Paid image plan prices/limits are defined, but payment checkout and subscription activation are not configured. Paid entitlements must not be enabled until a compliant payment provider and verified webhook are configured by the account owner/guardian.
-- Real telephone-network calling is not implemented. It requires a telephony provider, verified caller identity, user consent, and provider credentials; the current Better Call is app-only voice chat.
-- Features have not been certified through a production security audit or full Android device test.
+A debug APK is not a signed production release. A signed release requires a properly protected signing key and release build configuration.
+
+## Known limitations — do not treat as completed
+- The background “Hey Aura” wake-word service and floating popup are not implemented. They require a native Android foreground microphone service, explicit user permission, persistent notification, clear stop control, and Android background-policy testing.
+- Better Call requires real-device microphone, recognition, and speech-output testing; availability depends on Android speech services and device configuration.
+- PDF.js extracts selectable text only. Scanned/image-only PDFs need OCR; password-protected PDFs may not open.
+- Data currently uses local JSON-file storage. It is not a managed, multi-instance production database and may be lost on ephemeral hosting. Persistent managed storage is required before public launch.
+- Real telephone-network calling is not implemented. Better Call is in-app voice chat only.
+- The app has not completed a production security audit or full Android device test.
+- OpenAI API credentials, billing, and hosting configuration must be supplied and managed by the account owner/guardian. Do not share API keys.
 
 ## Privacy
-Do not upload confidential documents or sensitive personal information until the production-security and data-storage limitations above are addressed.
-
-## Android APK build (prepared)
-
-The repository includes a Capacitor configuration and a manual GitHub Actions workflow at **Actions → Build AURA V9 Android APK → Run workflow**. The app UI is packaged inside the APK; no public website or website domain is required. The app still needs an HTTPS API backend for account login, chat and saved history.
-
-1. Enter the HTTPS URL of the deployed AURA V9 **API backend** (not a website URL) when starting the workflow.
-2. Wait for the Android build to finish.
-3. Open the workflow run and download the `AURA-V9-Android-debug` artifact.
-4. Extract the artifact ZIP to obtain `app-debug.apk`.
-
-The workflow packages the app's local UI files into the Android APK and routes `/api/*` requests to the backend URL supplied at build time. A real deployed HTTPS API backend is required for online AI features; do not use a guessed or expired URL. The Express server responds as an API service and no longer serves the app's HTML pages as a website.
-
-This produces a **debug/testing APK**, not a Play Store release. A signed release build, native microphone/wake-word service, floating overlay, contacts integration and full device testing are separate tasks. Browser Speech Recognition may not be available in Android WebView, so Better Call must be tested and may need a native speech plugin.
+Avoid uploading confidential documents or sensitive personal information until persistent storage, security review, and deployment controls have been completed.
