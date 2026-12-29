@@ -140,14 +140,6 @@ function requireSession(req, res, next) {
 ========================================== */
 
 app.post("/api/register", rateLimit("register", 8, 15 * 60 * 1000), async (req, res) => {
-    // AURA V9 is login-only by default. Enable public registration explicitly
-    // only during a controlled onboarding window using a private host setting.
-    if (process.env.AURA_ALLOW_REGISTRATION !== "true") {
-        return res.status(403).json({
-            success: false,
-            error: "Registration is closed. Please use your existing AURA V9 login."
-        });
-    }
     try {
         const username =
             String(req.body.username || "").trim();
