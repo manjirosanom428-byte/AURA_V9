@@ -10,7 +10,6 @@ AURA V9 is an Android-app-first personal AI assistant. The repository contains t
 - Browser/native speech input/output and a two-way **Better Call** in-app AI voice conversation (not a phone-network call).
 - Image-generation API endpoint with server-side quotas: Free 3/day; ₹79 plan 10/month; ₹199 plan 20/month; ₹500 plan 50/month. Actual generation requires `HF_TOKEN`.
 - PDF text extraction in the browser (PDF.js); the user explicitly chooses when to send extracted text to AURA.
-- Video transcript helper: user supplies captions/transcript for AURA to analyse.
 - PWA manifest, icon and basic static-shell service worker.
 - AURA visual effects and music search shortcuts.
 
@@ -37,7 +36,6 @@ If no cloud API key is configured, chat uses Ollama only when `OLLAMA_URL` point
 - User and conversation data currently lives in `aura-data.json`. Use a managed database and persistent storage before relying on long-term history.
 - Better Call uses native/browser speech recognition and speech synthesis for an in-app AI voice conversation. It is not a normal telephone call.
 - PDF.js extracts selectable text from PDFs. Scanned/image-only PDFs need OCR and are not supported by this reader yet. Up to 80 pages and 18,000 characters are sent when the user chooses Ask AURA.
-- Video analysis currently uses transcript/captions pasted by the user. AURA does not automatically retrieve YouTube captions or analyse arbitrary video streams.
 - Background 'Hey Aura' wake-word service is not implemented. It requires an explicit opt-in native Android foreground microphone service and wake-word engine/key. Always-on listening must show a persistent notification and be stoppable by the user.
 - Paid image plan prices/limits are defined, but payment checkout and subscription activation are not configured. Paid entitlements must not be enabled until a compliant payment provider and verified webhook are configured by the account owner/guardian.
 - Real telephone-network calling is not implemented. It requires a telephony provider, verified caller identity, user consent, and provider credentials; the current Better Call is app-only voice chat.
