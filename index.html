@@ -1506,10 +1506,16 @@ function stopHollowPurple(){
  if(el) el.classList.remove("active","finishing");
 }
 
+let auraChatSending = false;
+
 async function sendChat() {
+    if (auraChatSending) return;
     const input = document.getElementById("prompt");
     const message = input.value.trim();
     if (!message) return;
+    auraChatSending = true;
+    const sendButton = document.getElementById("sendButton");
+    if (sendButton) sendButton.disabled = true;
     if (message.toLowerCase().startsWith("play ")) {
         const query = message.replace(/^play\s+/i, "").trim();
         if (query) {
@@ -1517,6 +1523,8 @@ async function sendChat() {
             document.getElementById("musicInfo").textContent = `🎵 Searching for "${query}"...`;
             window.open("https://www.youtube.com/results?search_query=" + encodeURIComponent(query), "_blank");
             input.value = "";
+            auraChatSending = false;
+            if (sendButton) sendButton.disabled = false;
             return;
         }
     }
@@ -1544,6 +1552,8 @@ async function sendChat() {
     } finally {
         hideThinking();
         stopHollowPurple();
+        auraChatSending = false;
+        if (sendButton) sendButton.disabled = false;
     }
 }
 
