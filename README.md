@@ -3,7 +3,7 @@
 AURA V9 is an Android-app-first personal AI assistant. The repository contains the app's local UI assets and a Node.js/Express API backend. The backend is not intended to host a separate public website.
 
 ## Current features
-- Username registration and login (bcrypt password hashing).
+- Login-only access by default (bcrypt password hashing); registration stays closed unless `AURA_ALLOW_REGISTRATION=true` is explicitly set in private host settings.
 - Chat history and new-chat controls.
 - AI provider configuration through server environment variables.
 - Language-matching instructions for Tamil, Tanglish, English, Hindi, Telugu, Malayalam, Kannada and other languages supported by the chosen model.
