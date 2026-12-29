@@ -1151,18 +1151,6 @@ footer {
   <div style="font-size:12px;color:#cbbbd9;margin-top:12px">Free: 3/day · ₹79: 10/month · ₹199: 20/month · ₹500: 50/month</div>
 </section>
 
-<!-- VIDEO TRANSCRIPT HELPER -->
-<section class="tool-panel" id="videoPanel">
-  <h2>AURA Video Understanding</h2>
-  <p>Paste a YouTube link and its captions/transcript. AURA can then summarise, explain, translate, or answer questions about the supplied transcript. This does not secretly access private videos or fetch captions automatically.</p>
-  <input id="videoUrl" type="url" placeholder="Optional YouTube video link">
-  <textarea id="videoTranscript" placeholder="Paste the video's captions or transcript here..."></textarea>
-  <div class="tool-status" id="videoStatus" role="status"></div>
-  <button type="button" onclick="askAboutVideo()">Ask AURA about this video</button>
-  <button type="button" onclick="clearVideo()">Clear</button>
-</section>
-
-
 <!-- CHAT -->
 
 <section class="chat">
@@ -1228,7 +1216,6 @@ footer {
             </button>
 
             <button onclick="toggleToolPanel('pdfPanel')">📄 PDF Reader</button>
-            <button onclick="toggleToolPanel('videoPanel')">▶ Video / Transcript</button>
             <button onclick="toggleToolPanel('imagePanel');loadImageUsage()">🎨 Image Generator</button>
             <button onclick="musicMode()">
                 🎵 Music
@@ -2094,28 +2081,6 @@ function askAboutPdf() {
   if(!auraPdfText.trim()) return;
   askAURAWithContext("Please explain this PDF in the same language and writing style I use. Give a clear summary, important points, and answer based only on the supplied document. If something is missing, say so.\n\nPDF TEXT:\n"+auraPdfText);
 }
-function clearVideo() {
-  document.getElementById("videoUrl").value="";
-  document.getElementById("videoTranscript").value="";
-  document.getElementById("videoStatus").textContent="Video transcript cleared.";
-}
-function askAboutVideo() {
-  const url=document.getElementById("videoUrl").value.trim();
-  const transcript=document.getElementById("videoTranscript").value.trim();
-  const status=document.getElementById("videoStatus");
-  if(!transcript) {
-    status.textContent="Paste captions or a transcript first.";
-    return;
-  }
-  if(transcript.length>14000) {
-    status.textContent="Transcript is too long. Please keep it under 14,000 characters.";
-    return;
-  }
-  status.textContent="Sending the transcript you provided to AURA...";
-  askAURAWithContext("Analyse the following user-provided video transcript. Summarise the main ideas, explain difficult parts, and answer follow-up questions using only this transcript. Video link (not independently verified): "+(url||"Not provided")+"\n\nTRANSCRIPT:\n"+transcript);
-  status.textContent="Transcript sent to AURA.";
-}
-
 /* =========================
    MUSIC
 ========================= */
