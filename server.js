@@ -70,43 +70,6 @@ function saveDatabase() {
 loadDatabase();
 
 /* ==========================================
-   FIRST OWNER ACCOUNT
-   Set AURA_OWNER_USERNAME and AURA_OWNER_PASSWORD
-   as private hosting environment variables.
-   The password is hashed before it is saved.
-========================================== */
-async function initializeOwnerAccount() {
-    const username = String(process.env.AURA_OWNER_USERNAME || "").trim();
-    const password = String(process.env.AURA_OWNER_PASSWORD || "");
-
-    if (!username && !password) return;
-    if (!username || password.length < 8 || password.length > 128) {
-        console.error("Owner account setup skipped: provide both AURA_OWNER_USERNAME and an 8-128 character AURA_OWNER_PASSWORD.");
-        return;
-    }
-
-    if (userExists(username)) return;
-
-    // Never overwrite existing accounts or create an owner when other users exist.
-    if (Object.keys(database.users).length > 0) return;
-
-    const hashedPassword = await bcrypt.hash(password, 12);
-    database.users[username] = {
-        username,
-        password: hashedPassword,
-        createdAt: new Date().toISOString()
-    };
-    database.conversations[username] = [];
-
-    if (!saveDatabase()) {
-        delete database.users[username];
-        delete database.conversations[username];
-        throw new Error("Could not persist the initial owner account.");
-    }
-    console.log("AURA V9 initial owner account created.");
-}
-
-/* ==========================================
    USER
 ========================================== */
 
@@ -177,14 +140,6 @@ function requireSession(req, res, next) {
 ========================================== */
 
 app.post("/api/register", rateLimit("register", 8, 15 * 60 * 1000), async (req, res) => {
-    // AURA V9 is login-only by default. Enable public registration explicitly
-    // only during a controlled onboarding window using a private host setting.
-    if (process.env.AURA_ALLOW_REGISTRATION !== "true") {
-        return res.status(403).json({
-            success: false,
-            error: "Registration is closed. Please use your existing AURA V9 login."
-        });
-    }
     try {
         const username =
             String(req.body.username || "").trim();
@@ -622,7 +577,7 @@ app.use("/api", (req, res) => {
    START SERVER
 ========================================== */
 
-initializeOwnerAccount().then(() => app.listen(
+app.listen(
     PORT,
     "0.0.0.0",
     () => {
@@ -638,7 +593,4 @@ initializeOwnerAccount().then(() => app.listen(
         console.log(`Server running on port ${PORT}`);
         console.log("=================================");
     }
-)).catch(error => {
-    console.error("AURA V9 startup failed:", error);
-    process.exit(1);
-});
+);
