@@ -1996,7 +1996,7 @@ async function generateAuraImage() {
 /* PDF and user-provided video transcript tools */
 let auraPdfText = "";
 function toggleToolPanel(id) {
-  ["pdfPanel","videoPanel","imagePanel"].forEach(panelId => {
+  ["pdfPanel","imagePanel"].forEach(panelId => {
     const panel=document.getElementById(panelId);
     if(panel) panel.classList.toggle("active",panelId===id && !panel.classList.contains("active"));
   });
