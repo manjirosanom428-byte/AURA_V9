@@ -70,6 +70,43 @@ function saveDatabase() {
 loadDatabase();
 
 /* ==========================================
+   FIRST OWNER ACCOUNT
+   Set AURA_OWNER_USERNAME and AURA_OWNER_PASSWORD
+   as private hosting environment variables.
+   The password is hashed before it is saved.
+========================================== */
+async function initializeOwnerAccount() {
+    const username = String(process.env.AURA_OWNER_USERNAME || "").trim();
+    const password = String(process.env.AURA_OWNER_PASSWORD || "");
+
+    if (!username && !password) return;
+    if (!username || password.length < 8 || password.length > 128) {
+        console.error("Owner account setup skipped: provide both AURA_OWNER_USERNAME and an 8-128 character AURA_OWNER_PASSWORD.");
+        return;
+    }
+
+    if (userExists(username)) return;
+
+    // Never overwrite existing accounts or create an owner when other users exist.
+    if (Object.keys(database.users).length > 0) return;
+
+    const hashedPassword = await bcrypt.hash(password, 12);
+    database.users[username] = {
+        username,
+        password: hashedPassword,
+        createdAt: new Date().toISOString()
+    };
+    database.conversations[username] = [];
+
+    if (!saveDatabase()) {
+        delete database.users[username];
+        delete database.conversations[username];
+        throw new Error("Could not persist the initial owner account.");
+    }
+    console.log("AURA V9 initial owner account created.");
+}
+
+/* ==========================================
    USER
 ========================================== */
 
@@ -229,6 +266,13 @@ app.post("/api/login", rateLimit("login", 10, 15 * 60 * 1000), async (req, res) 
             String(req.body.password || "");
 
         const user = database.users[username];
+
+        if (Object.keys(database.users).length === 0) {
+            return res.status(503).json({
+                success: false,
+                error: "AURA V9 owner account is not initialized. Configure the private owner account settings on the hosting server."
+            });
+        }
 
         if (!user) {
             return res.status(401).json({
@@ -578,7 +622,7 @@ app.use("/api", (req, res) => {
    START SERVER
 ========================================== */
 
-app.listen(
+initializeOwnerAccount().then(() => app.listen(
     PORT,
     "0.0.0.0",
     () => {
@@ -594,4 +638,7 @@ app.listen(
         console.log(`Server running on port ${PORT}`);
         console.log("=================================");
     }
-);
+)).catch(error => {
+    console.error("AURA V9 startup failed:", error);
+    process.exit(1);
+});
