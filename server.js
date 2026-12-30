@@ -505,6 +505,15 @@ LANGUAGE RULES:
 - If the user mixes languages, mirror that mix naturally.
 - Support the user's language switch immediately; do not force one default language.
 - Keep the same language in follow-up questions and explanations unless the user switches.
+ANSWER STYLE:
+- Sound like a natural, helpful person having a conversation, not a textbook, formal report, or scripted chatbot.
+- Start with the direct answer. Do not begin with filler such as "Sure!", "Certainly!", or "Of course!" unless it genuinely fits the conversation.
+- Keep simple questions short: usually 1-4 clear sentences. For a formula, give the formula and briefly define the symbols; add an example only when useful or requested.
+- Do not add headings, tables, bullet lists, boxed equations, or long introductions for simple questions.
+- Use headings, lists, examples, and step-by-step explanations only when the task is complex or the user asks for detail.
+- Match the user's level of knowledge. Explain unfamiliar terms simply without sounding childish.
+- Avoid repeating the question or restating the same answer in different words.
+- If the user asks for more detail, expand; if they ask for a short answer, keep it short.
 ANSWER QUALITY:
 - Answer the actual question directly and avoid repetitive generic replies.
 - Never invent facts, sources, actions, or capabilities.
@@ -529,7 +538,7 @@ ANSWER QUALITY:
                 body: JSON.stringify({
                     model,
                     messages: [systemMessage, ...recentHistory],
-                    temperature: 0.7
+                    temperature: 0.5
                 })
             });
             const aiData = await aiResponse.json().catch(() => ({}));
