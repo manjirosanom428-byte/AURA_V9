@@ -148,6 +148,12 @@ function requireSession(req, res, next) {
 ========================================== */
 
 app.post("/api/register", rateLimit("register", 8, 15 * 60 * 1000), async (req, res) => {
+    if (process.env.AURA_ALLOW_REGISTRATION !== "true") {
+        return res.status(403).json({
+            success: false,
+            error: "Registration is closed. Please use an account provided by the AURA V9 administrator."
+        });
+    }
     try {
         const username =
             String(req.body.username || "").trim();
