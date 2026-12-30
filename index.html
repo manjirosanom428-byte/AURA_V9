@@ -1228,6 +1228,7 @@ footer {
 </div>
 <script src="./auth-client.js"></script>
 <script src="./pdf.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/tesseract.js@5/dist/tesseract.min.js" defer></script>
 <script>if (window.pdfjsLib) pdfjsLib.GlobalWorkerOptions.workerSrc = "./pdf.worker.min.js";</script>
 <script>
 const USER_ID = localStorage.getItem("auraUser");
@@ -1963,6 +1964,12 @@ function endVoiceCall() {
     setVoiceCallUI(false, "Call ended.");
 }/* PDF reader */
 let auraPdfText = "";
+let auraOcrWorker = null;
+async function getAuraOcrWorker() {
+  if (!window.Tesseract) throw new Error("OCR library did not load. Connect to the internet and try again.");
+  if (!auraOcrWorker) auraOcrWorker = await Tesseract.createWorker("eng+tam");
+  return auraOcrWorker;
+}
 function toggleToolPanel(id) {
   ["pdfPanel"].forEach(panelId => {
     const panel=document.getElementById(panelId);
@@ -2002,16 +2009,32 @@ document.getElementById("pdfFile").addEventListener("change", async function(eve
     const bytes=await file.arrayBuffer();
     const pdf=await pdfjsLib.getDocument({data:bytes, isEvalSupported:false}).promise;
     let pages=[];
-    for(let pageNo=1;pageNo<=Math.min(pdf.numPages,80);pageNo++) {
+    let scannedPages=0;
+    const pageLimit=Math.min(pdf.numPages,20);
+    for(let pageNo=1;pageNo<=pageLimit;pageNo++) {
       const page=await pdf.getPage(pageNo);
       const content=await page.getTextContent();
-      const line=content.items.map(item=>item.str).join(" ");
+      let line=content.items.map(item=>item.str).join(" ").trim();
+      if(line.length<20) {
+        scannedPages++;
+        status.textContent="Scanned PDF detected. Running on-device OCR on page "+pageNo+" of "+pageLimit+"...";
+        const viewport=page.getViewport({scale:1.5});
+        const canvas=document.createElement("canvas");
+        canvas.width=Math.ceil(viewport.width);
+        canvas.height=Math.ceil(viewport.height);
+        const context=canvas.getContext("2d",{willReadFrequently:true});
+        await page.render({canvasContext:context,viewport}).promise;
+        const worker=await getAuraOcrWorker();
+        const result=await worker.recognize(canvas);
+        line=String(result.data.text||"").trim();
+        canvas.width=0; canvas.height=0;
+      }
       pages.push("[Page "+pageNo+"]\n"+line);
     }
     auraPdfText=pages.join("\n\n").slice(0,18000);
     document.getElementById("pdfText").value=auraPdfText;
     askButton.disabled=!auraPdfText.trim();
-    status.textContent="Extracted text from "+Math.min(pdf.numPages,80)+" of "+pdf.numPages+" page(s). "+(pdf.numPages>80?"Only the first 80 pages were read.":"");
+    status.textContent="Read "+pageLimit+" of "+pdf.numPages+" page(s). "+(scannedPages?("OCR processed "+scannedPages+" scanned page(s). "):"")+(pdf.numPages>20?"Only the first 20 pages were processed.":"");
   } catch(error) {
     console.error("PDF read error:",error);
     status.textContent="Could not read this PDF. It may be scanned or password-protected.";
