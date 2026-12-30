@@ -14,6 +14,7 @@ const PORT = process.env.PORT || 3000;
 const DATA_DIR = process.env.AURA_DATA_DIR || (fs.existsSync("/var/data") ? "/var/data" : path.join(__dirname, "data"));
 fs.mkdirSync(DATA_DIR, { recursive: true });
 const DATA_FILE = path.join(DATA_DIR, "aura-data.json");
+const LEGACY_DATA_FILE = path.join(__dirname, "aura-data.json");
 const SQLITE_FILE = path.join(DATA_DIR, "aura-v9.sqlite");
 let sqliteDb = null;
 
@@ -50,9 +51,12 @@ async function loadDatabase() {
     const rows = sqliteDb.exec("SELECT payload FROM app_state WHERE id = 1");
     if (rows.length && rows[0].values.length) {
         database = JSON.parse(rows[0].values[0][0]);
-    } else if (fs.existsSync(DATA_FILE)) {
-        const raw = fs.readFileSync(DATA_FILE, "utf8");
-        if (raw.trim()) database = JSON.parse(raw);
+    } else {
+        const legacyPath = fs.existsSync(DATA_FILE) ? DATA_FILE : LEGACY_DATA_FILE;
+        if (fs.existsSync(legacyPath)) {
+            const raw = fs.readFileSync(legacyPath, "utf8");
+            if (raw.trim()) database = JSON.parse(raw);
+        }
     }
     database.users ||= {};
     database.conversations ||= {};
