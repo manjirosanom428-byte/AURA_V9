@@ -6,19 +6,30 @@ const fs = require("fs");
 const crypto = require("crypto");
 const bcrypt = require("bcryptjs");
 const cors = require("cors");
+const initSqlJs = require("sql.js");
 
 const app = express();
 const PORT = process.env.PORT || 3000;
 
-const DATA_DIR = process.env.AURA_DATA_DIR || __dirname;
+const DATA_DIR = process.env.AURA_DATA_DIR || (fs.existsSync("/var/data") ? "/var/data" : path.join(__dirname, "data"));
 fs.mkdirSync(DATA_DIR, { recursive: true });
 const DATA_FILE = path.join(DATA_DIR, "aura-data.json");
+const SQLITE_FILE = path.join(DATA_DIR, "aura-v9.sqlite");
+let sqliteDb = null;
 
 const requestBuckets = new Map();
 const SESSION_TTL_MS = 30 * 24 * 60 * 60 * 1000;
 
+app.disable("x-powered-by");
+app.use((req, res, next) => {
+    res.setHeader("X-Content-Type-Options", "nosniff");
+    res.setHeader("Referrer-Policy", "strict-origin-when-cross-origin");
+    res.setHeader("Permissions-Policy", "camera=(), geolocation=(), microphone=(self)");
+    res.setHeader("X-Frame-Options", "DENY");
+    next();
+});
 app.use(cors({ origin: ["https://localhost", "capacitor://localhost"], credentials: true }));
-app.use(express.json({ limit: "10mb" }));
+app.use(express.json({ limit: "1mb" }));
 
 let database = {
     users: {},
@@ -30,44 +41,41 @@ let database = {
    DATABASE
 ========================================== */
 
-function loadDatabase() {
-    try {
-        if (fs.existsSync(DATA_FILE)) {
-            const raw = fs.readFileSync(DATA_FILE, "utf8");
-
-            if (raw.trim()) {
-                database = JSON.parse(raw);
-            }
-        }
-
-        database.users ||= {};
-        database.conversations ||= {};
-        database.sessions ||= {};
-    } catch (error) {
-        console.error("Database load error:", error);
-
-        database = {
-            users: {},
-            conversations: {},
-            sessions: {}
-        };
+async function loadDatabase() {
+    const SQL = await initSqlJs();
+    sqliteDb = fs.existsSync(SQLITE_FILE)
+        ? new SQL.Database(new Uint8Array(fs.readFileSync(SQLITE_FILE)))
+        : new SQL.Database();
+    sqliteDb.run("CREATE TABLE IF NOT EXISTS app_state (id INTEGER PRIMARY KEY CHECK (id = 1), payload TEXT NOT NULL, updated_at TEXT NOT NULL)");
+    const rows = sqliteDb.exec("SELECT payload FROM app_state WHERE id = 1");
+    if (rows.length && rows[0].values.length) {
+        database = JSON.parse(rows[0].values[0][0]);
+    } else if (fs.existsSync(DATA_FILE)) {
+        const raw = fs.readFileSync(DATA_FILE, "utf8");
+        if (raw.trim()) database = JSON.parse(raw);
+    }
+    database.users ||= {};
+    database.conversations ||= {};
+    database.sessions ||= {};
+    if (!rows.length || !rows[0].values.length) {
+        if (!saveDatabase()) throw new Error("Could not initialize the SQLite database file.");
     }
 }
 
 function saveDatabase() {
-    const temporaryFile = DATA_FILE + ".tmp";
+    if (!sqliteDb) return false;
     try {
-        fs.writeFileSync(temporaryFile, JSON.stringify(database, null, 2), "utf8");
-        fs.renameSync(temporaryFile, DATA_FILE);
+        sqliteDb.run("INSERT OR REPLACE INTO app_state (id, payload, updated_at) VALUES (1, ?, ?)", [JSON.stringify(database), new Date().toISOString()]);
+        const temporaryFile = SQLITE_FILE + ".tmp";
+        fs.writeFileSync(temporaryFile, Buffer.from(sqliteDb.export()));
+        fs.renameSync(temporaryFile, SQLITE_FILE);
         return true;
     } catch (error) {
         console.error("Database save error:", error);
-        try { if (fs.existsSync(temporaryFile)) fs.unlinkSync(temporaryFile); } catch (_) {}
+        try { const temporaryFile = SQLITE_FILE + ".tmp"; if (fs.existsSync(temporaryFile)) fs.unlinkSync(temporaryFile); } catch (_) {}
         return false;
     }
 }
-
-loadDatabase();
 
 /* ==========================================
    USER
@@ -399,7 +407,7 @@ app.delete("/api/history", (req, res) => {
    CHAT
 ========================================== */
 
-app.post("/api/chat", async (req, res) => {
+app.post("/api/chat", rateLimit("chat", 30, 60 * 1000), async (req, res) => {
     try {
         const userId = req.authUserId;
 
@@ -413,12 +421,8 @@ app.post("/api/chat", async (req, res) => {
             });
         }
 
-        if (!message) {
-            return res.status(400).json({
-                success: false,
-                error: "Message is required."
-            });
-        }
+        if (!message) return res.status(400).json({ success: false, error: "Message is required." });
+        if (message.length > 8000) return res.status(413).json({ success: false, error: "Message is too long. Please keep it under 8,000 characters." });
 
         if (!userExists(userId)) {
             return res.status(401).json({
@@ -541,6 +545,7 @@ ANSWER QUALITY:
                     "Content-Type": "application/json",
                     "Authorization": `Bearer ${process.env.OPENAI_API_KEY}`
                 },
+                signal: AbortSignal.timeout(30000),
                 body: JSON.stringify({
                     model,
                     messages: [systemMessage, ...recentHistory],
@@ -582,12 +587,12 @@ ANSWER QUALITY:
         database.conversations[userId] =
             history.slice(-100);
 
-        saveDatabase();
+        if (!saveDatabase()) {
+            database.conversations[userId] = history.slice(0, -2);
+            return res.status(500).json({ success: false, error: "AURA could not save this conversation. Please try again." });
+        }
 
-        res.json({
-            success: true,
-            reply: reply
-        });
+        res.json({ success: true, reply: reply });
 
     } catch (error) {
         console.error("Chat error:", error);
@@ -601,7 +606,7 @@ ANSWER QUALITY:
 });
 
 /* FEATURE STATUS */
-app.get('/api/features/status',(req,res)=>res.json({success:true,cloudAI:Boolean(process.env.OPENAI_API_KEY),ollamaFallback:Boolean(process.env.OLLAMA_URL),imageGeneration:false,wakeWord:false,telephoneCalling:false,inAppVoiceConversation:true}));
+app.get("/api/features/status", (req, res) => res.json({ success: true, cloudAI: Boolean(process.env.OPENAI_API_KEY), ollamaFallback: Boolean(process.env.OLLAMA_URL), imageGeneration: false, wakeWord: false, telephoneCalling: false, inAppVoiceConversation: true, pdfOcr: true, database: "SQLite", persistentDiskConfigured: Boolean(process.env.AURA_DATA_DIR || fs.existsSync("/var/data")) }));
 
 /* ==========================================
    API 404
@@ -618,20 +623,21 @@ app.use("/api", (req, res) => {
    START SERVER
 ========================================== */
 
-app.listen(
-    PORT,
-    "0.0.0.0",
-    () => {
-
+loadDatabase().then(() => {
+    app.listen(PORT, "0.0.0.0", () => {
         console.log("=================================");
         console.log("        AURA V9 ONLINE");
         console.log("=================================");
         console.log("AI Engine:", process.env.OPENAI_API_KEY ? "Cloud API" : process.env.OLLAMA_URL ? "Ollama" : "Not configured");
         console.log("Chat:", process.env.OPENAI_API_KEY || process.env.OLLAMA_URL ? "ENABLED" : "Needs AI provider configuration");
-                        console.log("Voice: Device/browser speech support");
+        console.log("Database: SQLite", SQLITE_FILE);
+        console.log("Voice: Device/browser speech support (real-device test pending)");
         console.log("Wake Word: Not implemented");
         console.log("Telephone Calling: Not implemented");
         console.log(`Server running on port ${PORT}`);
         console.log("=================================");
-    }
-);
+    });
+}).catch(error => {
+    console.error("AURA V9 database initialization failed:", error);
+    process.exit(1);
+});
