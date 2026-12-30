@@ -1964,6 +1964,12 @@ function endVoiceCall() {
     setVoiceCallUI(false, "Call ended.");
 }/* PDF reader */
 let auraPdfText = "";
+let auraOcrWorker = null;
+async function getAuraOcrWorker() {
+  if (!window.Tesseract) throw new Error("OCR library did not load. Connect to the internet and try again.");
+  if (!auraOcrWorker) auraOcrWorker = await Tesseract.createWorker("eng+tam");
+  return auraOcrWorker;
+}
 function toggleToolPanel(id) {
   ["pdfPanel"].forEach(panelId => {
     const panel=document.getElementById(panelId);
@@ -2010,7 +2016,6 @@ document.getElementById("pdfFile").addEventListener("change", async function(eve
       const content=await page.getTextContent();
       let line=content.items.map(item=>item.str).join(" ").trim();
       if(line.length<20) {
-        if(!window.Tesseract) throw new Error("OCR library did not load. Connect to the internet and try again.");
         scannedPages++;
         status.textContent="Scanned PDF detected. Running on-device OCR on page "+pageNo+" of "+pageLimit+"...";
         const viewport=page.getViewport({scale:1.5});
@@ -2019,7 +2024,8 @@ document.getElementById("pdfFile").addEventListener("change", async function(eve
         canvas.height=Math.ceil(viewport.height);
         const context=canvas.getContext("2d",{willReadFrequently:true});
         await page.render({canvasContext:context,viewport}).promise;
-        const result=await Tesseract.recognize(canvas,"eng+tam");
+        const worker=await getAuraOcrWorker();
+        const result=await worker.recognize(canvas);
         line=String(result.data.text||"").trim();
         canvas.width=0; canvas.height=0;
       }
