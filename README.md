@@ -32,7 +32,7 @@ A debug APK is not a signed production release. A signed release requires a prop
 - Better Call requires real-device microphone, recognition, and speech-output testing; availability depends on Android speech services and device configuration.
 - OCR runs on the device/browser, needs the Tesseract CDN and language data to load, and is limited to the first 20 PDF pages per import. Recognition quality depends on scan clarity and language.
 - SQLite is persistent only when its directory is on durable storage. On Render, attach a persistent disk mounted at `/var/data` and set `AURA_DATA_DIR=/var/data`; without that, the host filesystem may be ephemeral.
-- Data currently uses local JSON-file storage. It is not a managed, multi-instance production database and may be lost on ephemeral hosting. Persistent managed storage is required before public launch.
+- SQLite is a single-instance embedded database, not a managed multi-instance database. Use one app instance and a durable disk; do not scale to multiple instances with this file-backed store.
 - Real telephone-network calling is not implemented. Better Call is in-app voice chat only.
 - A basic source-level hardening pass is included (security headers, smaller JSON body limit, chat throttling, input length limit, and provider timeout), but this is not a professional production security audit.
 - Better Call and OCR still require real-device testing. A successful CI APK build does not prove runtime behavior on a physical phone.
