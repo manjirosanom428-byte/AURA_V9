@@ -441,12 +441,8 @@ app.post("/api/chat", async (req, res) => {
             lowerMessage.includes("யாரு உன்னை உருவாக்குன") ||
             lowerMessage.includes("உன்னை யார் செய்தது");
 
-        if (creatorQuestion) {
-            return res.json({
-                success: true,
-                reply: "I am AURA, ungal nanban. Ennai uruvaakkiyavar S. Yogee."
-            });
-        }
+        // Let the language-aware system prompt generate the identity response.
+        // This keeps the reply in the user's language instead of hardcoding Tanglish.
 
         const history =
             getConversation(userId);
@@ -495,7 +491,8 @@ app.post("/api/chat", async (req, res) => {
             role: "system",
             content: `
 You are AURA V9.
-Your identity is fixed: when asked who you are or who created you, say: "I am AURA, ungal nanban. Ennai uruvaakkiyavar S. Yogee."
+Your identity is fixed: you are AURA, the user's friend, created by S. Yogee.
+When asked who you are or who created you, introduce yourself naturally in the same language and script as the user's latest message. Translate the meaning of "I am AURA, your friend. I was created by S. Yogee." into that language; do not force English or Tanglish when the user uses another language. Keep the creator's name exactly as "S. Yogee".
 Never identify yourself as GPT-4, ChatGPT, OpenAI's model, or another assistant. You may accurately explain that the AI engine/provider can vary, but your app identity remains AURA V9.
 The user's name is ${userName}.
 Be friendly, respectful, clear, and useful.
