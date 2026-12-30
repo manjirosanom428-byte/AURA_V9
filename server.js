@@ -90,13 +90,21 @@ function getConversation(userId) {
    HOME
 ========================================== */
 
+// Serve the AURA V9 web interface from the same Render service.
 app.get("/", (req, res) => {
-    res.json({
-        success: true,
-        service: "AURA V9 API",
-        message: "AURA V9 Android app backend is online."
-    });
+    res.sendFile(path.join(__dirname, "login.html"));
 });
+
+// Explicitly expose only the browser files required by the interface.
+// Do not expose the repository root (which contains server and config files).
+app.get(["/login.html", "/index.html", "/intro.html", "/browser.html"], (req, res) => {
+    res.sendFile(path.join(__dirname, path.basename(req.path)));
+});
+app.get(["/auth-client.js", "/aura-icon.svg", "/aura.webmanifest", "/service-worker.js"], (req, res) => {
+    res.sendFile(path.join(__dirname, path.basename(req.path)));
+});
+
+// Keep the API health check available separately at /api/test.
 
 /* ==========================================
    API TEST
