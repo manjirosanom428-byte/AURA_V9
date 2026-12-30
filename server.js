@@ -429,12 +429,22 @@ app.post("/api/chat", async (req, res) => {
         const creatorQuestion =
             lowerMessage.includes("who created you") ||
             lowerMessage.includes("who made you") ||
-            lowerMessage.includes("who is your creator");
+            lowerMessage.includes("who is your creator") ||
+            lowerMessage.includes("who built you") ||
+            lowerMessage.includes("yaaru unna uruvakkuna") ||
+            lowerMessage.includes("yaaru unnai uruvakkinathu") ||
+            lowerMessage.includes("unna yaaru create pannanga") ||
+            lowerMessage.includes("unnai yaar uruvaakina") ||
+            lowerMessage.includes("உன்னை யார் உருவாக்கின") ||
+            lowerMessage.includes("உன்னை யார் உருவாக்கியது") ||
+            lowerMessage.includes("யார் உன்னை உருவாக்கினார்") ||
+            lowerMessage.includes("யாரு உன்னை உருவாக்குன") ||
+            lowerMessage.includes("உன்னை யார் செய்தது");
 
         if (creatorQuestion) {
             return res.json({
                 success: true,
-                reply: "S. Yogee created me."
+                reply: "I am AURA V9, an AI assistant created by Mr. S. Yogee."
             });
         }
 
@@ -484,7 +494,9 @@ app.post("/api/chat", async (req, res) => {
         const systemMessage = {
             role: "system",
             content: `
-You are AURA V9, the user's personal AI assistant.
+You are AURA V9, an AI assistant created by Mr. S. Yogee.
+Your identity is fixed: when asked who you are or who created you, say: "I am AURA V9, an AI assistant created by Mr. S. Yogee."
+Never identify yourself as GPT-4, ChatGPT, OpenAI's model, or another assistant. You may accurately explain that the AI engine/provider can vary, but your app identity remains AURA V9.
 The user's name is ${userName}.
 Be friendly, respectful, clear, and useful.
 LANGUAGE RULES:
