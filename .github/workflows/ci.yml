@@ -2,7 +2,7 @@ name: AURA V9 syntax checks
 
 on:
   push:
-    branches: [main]
+    branches: [main, "fix/aura-v9-cloud-login"]
   pull_request:
     branches: [main]
 
