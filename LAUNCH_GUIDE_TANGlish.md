@@ -17,6 +17,13 @@
 5. Render Environment settings-la `OPENAI_API_KEY` add pannu; `OPENAI_MODEL` = `gpt-4o-mini` (or account-ku available-aana compatible model), `OPENAI_BASE_URL` = `https://api.openai.com/v1`. API key-ku billing/usage limits provider side-la configure pannu. Key-ai chat-la share pannaadhe.
 6. Deploy aana URL-la `/api/test` open panni `AURA V9 API is working!` varudha paaru. App-la register/login test pannu; then chat test pannu.
 
+## Login setup (important)
+- Vercel serves the frontend; browser API requests are routed to the Render backend at `https://aura-v9-2.onrender.com`.
+- In Render → Environment, set `AURA_ADMIN_USERNAME` and `AURA_ADMIN_PASSWORD` privately to create the first login account on startup. Use a unique password of 8–128 characters. Never commit or share this password.
+- Set `OPENAI_API_KEY` privately in Render to enable cloud AI replies. The login can work without this key, but chat will not work until an AI provider is configured.
+- Keep the Render persistent disk mounted at `/var/data` and set `AURA_DATA_DIR=/var/data` so account and chat data survive restarts.
+- Vercel deployment protection is a separate dashboard setting; set production deployment protection to public if users should open the app without a Vercel team login.
+
 ## Data persistence / security caveats
 - Current app stores users/conversations in `aura-data.json`; Render filesystem may reset across deploy/restarts unless persistent disk configured. For real users, move to managed database before relying on history.
 - Current auth flow is a prototype, not production-grade session security. Do not use sensitive/private data. Add secure sessions, rate limiting, validation, CSRF protections where appropriate, and database migration before public launch.

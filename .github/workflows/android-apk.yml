@@ -2,7 +2,7 @@ name: Build AURA V9 Android APK
 
 on:
   push:
-    branches: [main, "aura-v9/repair-and-upgrade"]
+    branches: [main, "aura-v9/repair-and-upgrade", "fix/aura-v9-cloud-login"]
   pull_request:
     branches: [main]
   workflow_dispatch:
