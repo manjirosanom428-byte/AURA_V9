@@ -29,7 +29,19 @@ app.use((req, res, next) => {
     res.setHeader("X-Frame-Options", "DENY");
     next();
 });
-app.use(cors({ origin: ["https://localhost", "capacitor://localhost"], credentials: true }));
+const configuredOrigins = String(process.env.AURA_ALLOWED_ORIGINS || "")
+    .split(",").map(value => value.trim()).filter(Boolean);
+app.use(cors({
+    origin(origin, callback) {
+        const allowed = !origin ||
+            origin === "https://localhost" ||
+            origin === "capacitor://localhost" ||
+            configuredOrigins.includes(origin) ||
+            /^https:\/\/[a-z0-9-]+\.vercel\.app$/i.test(origin);
+        callback(allowed ? null : new Error("Origin is not allowed by AURA V9."), allowed);
+    },
+    credentials: false
+}));
 app.use(express.json({ limit: "1mb" }));
 
 let database = {
@@ -61,7 +73,23 @@ async function loadDatabase() {
     database.users ||= {};
     database.conversations ||= {};
     database.sessions ||= {};
-    if (!rows.length || !rows[0].values.length) {
+
+    // Optional first-owner bootstrap. Credentials are supplied only through host environment variables.
+    const adminUsername = String(process.env.AURA_ADMIN_USERNAME || "").trim();
+    const adminPassword = String(process.env.AURA_ADMIN_PASSWORD || "");
+    if (adminUsername && adminPassword && !database.users[adminUsername]) {
+        if (adminUsername.length < 2 || adminUsername.length > 32 || adminPassword.length < 8 || adminPassword.length > 128) {
+            throw new Error("AURA_ADMIN_USERNAME must be 2-32 characters and AURA_ADMIN_PASSWORD must be 8-128 characters.");
+        }
+        database.users[adminUsername] = {
+            username: adminUsername,
+            password: await bcrypt.hash(adminPassword, 12),
+            createdAt: new Date().toISOString()
+        };
+        database.conversations[adminUsername] = [];
+    }
+
+    if (!rows.length || !rows[0].values.length || (adminUsername && adminPassword)) {
         if (!saveDatabase()) throw new Error("Could not initialize the SQLite database file.");
     }
 }
